@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>สรุปโปรแกรม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fdf9f6; --card:#ffffff; --ink:#3f3a4a; --muted:#8c8597; --line:#efe8ee;
+    --accent:#c6b5f0; --accent-ink:#4b3a86;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:'Prompt',system-ui,sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased;
+    background:var(--bg);
+    background-image:
+      radial-gradient(circle at 0% 0%, #fde2ea 0, transparent 40%),
+      radial-gradient(circle at 100% 30%, #e0f3ec 0, transparent 38%),
+      radial-gradient(circle at 0% 80%, #e6e2fb 0, transparent 40%);
+    background-attachment:fixed; min-height:100vh;
+  }
+  header{
+    background:linear-gradient(120deg,#ffd6e0 0%,#e3d7ff 50%,#cdeee3 100%);
+    padding:30px 20px 26px; text-align:center; border-radius:0 0 28px 28px;
+  }
+  header h1{margin:0; font-size:1.65rem; font-weight:600; color:#4a3f63; letter-spacing:.5px}
+  header p{margin:4px 0 0; font-size:.88rem; color:#6f6585}
+  main{max-width:640px; margin:0 auto; padding:18px 14px 110px}
+  .search{width:100%; padding:12px 16px; font:inherit; font-size:1rem; border:1px solid var(--line); border-radius:14px; background:#fff; color:var(--ink)}
+  .search:focus, .field input:focus, .field select:focus{outline:2px solid var(--accent); border-color:transparent}
+
+  /* สีประจำหมวด: ตั้งผ่าน --c (พื้นอ่อน), --d (ปุ่ม), --t (ตัวอักษรเข้ม) */
+  section{--c:#fde4ec; --d:#f7b8cb; --t:#8a2f51}
+  h2{font-size:.95rem; font-weight:500; margin:24px 2px 10px; display:flex; align-items:center; gap:8px; color:var(--t)}
+  h2 .dot{width:10px; height:10px; border-radius:50%; background:var(--d)}
+  h2::after{content:""; flex:1; height:2px; border-radius:2px; background:var(--c)}
+  .item{
+    background:var(--card); border:1.5px solid var(--c); border-left:6px solid var(--d);
+    border-radius:16px; padding:13px 14px; margin-bottom:10px; display:flex; align-items:center; gap:10px;
+    box-shadow:0 2px 8px rgba(120,100,140,.06);
+  }
+  .item.custom{border-style:dashed; border-left-style:solid}
+  .title{flex:1; font-size:1.02rem; font-weight:500; line-height:1.35}
+  .tag{display:inline-block; font-size:.72rem; font-weight:400; color:var(--t); background:var(--c); border-radius:6px; padding:1px 6px; margin-left:4px; vertical-align:2px}
+  .btns{display:flex; gap:6px; flex-shrink:0}
+  a.open, button{font:inherit; font-size:.95rem; border-radius:12px; padding:9px 16px; text-decoration:none; cursor:pointer; white-space:nowrap; border:none}
+  a.open{background:var(--d); color:var(--t); font-weight:600}
+  .copy{background:var(--c); color:var(--t)}
+  .copy.done{background:#d9f2e3; color:#2c6b47}
+  .del{background:none; color:#c0566b; padding:9px 6px; font-size:.85rem}
+  .primary{background:var(--accent); color:var(--accent-ink); font-weight:600}
+  .ghost{background:#f1ecf8; color:#5d4d86}
+  .empty{text-align:center; color:var(--muted); padding:30px 0; display:none}
+
+  .fab{position:fixed; right:18px; bottom:22px; z-index:5; padding:14px 20px; border-radius:30px; font-size:1rem; box-shadow:0 6px 18px rgba(120,95,180,.28)}
+  .tools{text-align:center; margin-top:26px}
+  .tools button{font-size:.85rem; padding:8px 14px}
+  .hint{font-size:.8rem; color:var(--muted); margin-top:8px; line-height:1.5}
+
+  .overlay{position:fixed; inset:0; background:rgba(70,60,90,.35); display:none; align-items:flex-end; justify-content:center; z-index:10}
+  .overlay.show{display:flex}
+  .sheet{background:#fff; width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:22px 18px 26px}
+  @media (min-width:600px){ .overlay{align-items:center} .sheet{border-radius:22px} }
+  .sheet h3{margin:0 0 14px; font-size:1.15rem; font-weight:600; color:#4a3f63}
+  .field{margin-bottom:12px}
+  .field label{display:block; font-size:.88rem; color:var(--muted); margin-bottom:4px}
+  .field input[type=text], .field input[type=url], .field select{width:100%; padding:11px 12px; font:inherit; font-size:1rem; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink)}
+  .check{display:flex; align-items:center; gap:8px; font-size:.95rem; margin:4px 0 16px}
+  .check input{width:18px; height:18px; accent-color:#a58be6}
+  .err{color:#c0566b; font-size:.85rem; min-height:1.2em; margin:-4px 0 8px}
+  .actions{display:flex; gap:8px; justify-content:flex-end}
+  .toast{position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#5d4d86; color:#fff; padding:10px 16px; border-radius:12px; font-size:.9rem; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; max-width:90%; text-align:center}
+  .toast.show{opacity:1}
+  @media (hover:hover){ a.open:hover, .primary:hover, .copy:hover, .ghost:hover{filter:brightness(.95)} }
+</style>
+</head>
+<body>
+<header>
+  <h1>สรุปโปรแกรม</h1>
+  <p>LH หลอมทอง</p>
+</header>
+
+<main>
+  <input class="search" id="q" type="search" placeholder="🔍 ค้นหาโปรแกรม...">
+  <div id="list"></div>
+  <div class="empty" id="empty">ไม่พบรายการที่ค้นหา</div>
+
+  <div class="tools">
+    <button class="ghost" id="exportBtn">คัดลอกรายการทั้งหมดไปอัปเดต GitHub</button>
+    <div class="hint">ลิงก์ที่เพิ่มด้วยปุ่ม "+ เพิ่มลิงก์" (กรอบเส้นประ) จะเก็บไว้ในเครื่องนี้เท่านั้น<br>
+    ถ้าอยากให้ทุกเครื่องเห็น ให้กดปุ่มด้านบน แล้ววางแทนรายการ SECTIONS ในไฟล์ index.html บน GitHub</div>
+  </div>
+</main>
+
+<button class="primary fab" id="addBtn">+ เพิ่มลิงก์</button>
+
+<div class="overlay" id="overlay">
+  <form class="sheet" id="form" autocomplete="off" novalidate>
+    <h3>เพิ่มลิงก์ใหม่</h3>
+    <div class="field">
+      <label for="fTitle">ชื่อหัวข้อ</label>
+      <input type="text" id="fTitle" placeholder="เช่น ตารางเวร">
+    </div>
+    <div class="field">
+      <label for="fUrl">ลิงก์</label>
+      <input type="url" id="fUrl" placeholder="https://..." inputmode="url">
+    </div>
+    <div class="field">
+      <label for="fSec">หมวด</label>
+      <select id="fSec"></select>
+    </div>
+    <div class="field" id="newSecWrap" style="display:none">
+      <label for="fNewSec">ชื่อหมวดใหม่</label>
+      <input type="text" id="fNewSec" placeholder="เช่น งานสต๊อก">
+    </div>
+    <label class="check"><input type="checkbox" id="fShare"> มีปุ่ม "คัดลอก" ไว้ส่งให้ลูกค้า</label>
+    <div class="err" id="err"></div>
+    <div class="actions">
+      <button type="button" class="ghost" id="cancelBtn">ยกเลิก</button>
+      <button type="submit" class="primary">บันทึก</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== รายการหลัก (ทุกเครื่องเห็น) — แก้ไขที่นี่แล้วอัปโหลดขึ้น GitHub =====
+  // share: true = มีปุ่ม "คัดลอก" ไว้ส่งลิงก์ให้ลูกค้าในไลน์
+  const SECTIONS = [
+    { name: "งานภายใน", items: [
+      { title: "ค่าใช้จ่าย", url: "https://tinyurl.com/lh-expense" },
+      { title: "Action Team", url: "https://script.google.com/macros/s/AKfycbzTH6LM-m20eaozpCM_x-HjV7Y8gV47Qn061Pk93zxAE5VBFhxb0eqQBYB7f6FfK1cq2Q/exec" },
+      { title: "วันหยุดพนักงาน", url: "https://tinyurl.com/lh-dayoff" },
+      { title: "วันหยุดหัวหน้า", url: "https://tinyurl.com/lh-hr-boss" },
+    ]},
+    { name: "ราคา", items: [
+      { title: "ราคาเงิน", url: "https://goldsilver00.github.io/price/silver/" },
+      { title: "ราคาโลหะมีค่าอื่นๆ", url: "https://goldsilver00.github.io/price/platinum/" },
+      { title: "ราคาเงิน + โลหะมีค่า", url: "https://goldsilver00.github.io/price/all/" },
+    ]},
+    { name: "ส่งให้ลูกค้าในไลน์", items: [
+      { title: "บัตรแนะนำของลูกค้าในไลน์", url: "https://goldsilver00.github.io/price/ref/", share: true },
+      { title: "ประเมินราคา", url: "https://goldsilver00.github.io/price/calc/", share: true },
+      { title: "ราคารับซื้อทุกโลหะ", url: "https://goldsilver00.github.io/price/m/", share: true },
+      { title: "ช่องทางของสาขา เบอร์ แผนที่ ในไลน์ค่ะ", url: "https://goldsilver00.github.io/price/branch/", share: true },
+    ]},
+  ];
+  // ======================================================================
+
+  // สีพาสเทลประจำหมวด วนตามลำดับ: [พื้นอ่อน, ปุ่ม, ตัวอักษร]
+  const PALETTE = [
+    ["#fde4ec","#f9bfd2","#8a2f51"], // ชมพู
+    ["#e9e3fc","#cdbff5","#4b3a86"], // ม่วงลาเวนเดอร์
+    ["#dcf3ea","#a9e2cc","#215e48"], // เขียวมิ้นต์
+    ["#fff0d9","#ffd59e","#7a4a0e"], // พีช
+    ["#dcecfb","#aed0f3","#1f4d7a"], // ฟ้า
+    ["#fbf6cf","#f1e48f","#6a5d0c"], // เหลืองอ่อน
+  ];
+
+  const KEY = "lh-menu-custom-v1";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  function loadCustom(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
+  function saveCustom(arr){ try { localStorage.setItem(KEY, JSON.stringify(arr)); return true; } catch(e){ return false; } }
+  let custom = loadCustom();
+
+  function merged(){
+    const secs = SECTIONS.map(s => ({ name: s.name, items: s.items.map(i => ({...i})) }));
+    custom.forEach((c, idx) => {
+      let s = secs.find(x => x.name === c.section);
+      if (!s){ s = { name: c.section, items: [] }; secs.push(s); }
+      s.items.push({ title: c.title, url: c.url, share: !!c.share, customIdx: idx });
+    });
+    return secs;
+  }
+
+  function render(){
+    $("list").innerHTML = merged().map((sec, si) => {
+      const [c, d, t] = PALETTE[si % PALETTE.length];
+      return `
+      <section style="--c:${c};--d:${d};--t:${t}">
+        <h2><span class="dot"></span>${esc(sec.name)}</h2>
+        ${sec.items.map(it => `
+          <div class="item${it.customIdx !== undefined ? " custom" : ""}" data-t="${esc(it.title.toLowerCase())}">
+            <div class="title">${esc(it.title)}${it.customIdx !== undefined ? '<span class="tag">เพิ่มเอง</span>' : ""}</div>
+            <div class="btns">
+              ${it.customIdx !== undefined ? `<button class="del" data-del="${it.customIdx}">ลบ</button>` : ""}
+              ${it.share ? `<button class="copy" data-url="${esc(it.url)}">คัดลอก</button>` : ""}
+              <a class="open" href="${esc(it.url)}" target="_blank" rel="noopener">เปิด</a>
+            </div>
+          </div>`).join("")}
+      </section>`;
+    }).join("");
+    filter();
+  }
+
+  function toast(msg){
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  function copyText(t){
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+    return new Promise((ok, fail) => {
+      const ta = document.createElement("textarea");
+      ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy") ? ok() : fail(); } catch(e){ fail(e); }
+      ta.remove();
+    });
+  }
+
+  $("list").addEventListener("click", e => {
+    const c = e.target.closest("button.copy");
+    if (c){
+      copyText(c.dataset.url).then(() => {
+        c.textContent = "คัดลอกแล้ว ✓"; c.classList.add("done");
+        setTimeout(() => { c.textContent = "คัดลอก"; c.classList.remove("done"); }, 1500);
+      }).catch(() => { prompt("คัดลอกลิงก์นี้:", c.dataset.url); });
+      return;
+    }
+    const d = e.target.closest("button.del");
+    if (d){
+      if (d.dataset.armed){
+        custom.splice(Number(d.dataset.del), 1);
+        saveCustom(custom); render(); toast("ลบแล้ว");
+      } else {
+        d.dataset.armed = "1"; d.textContent = "กดอีกครั้งเพื่อลบ";
+        setTimeout(() => { if (d.isConnected){ delete d.dataset.armed; d.textContent = "ลบ"; } }, 3000);
+      }
+    }
+  });
+
+  function filter(){
+    const q = $("q").value.trim().toLowerCase();
+    let shown = 0;
+    document.querySelectorAll("#list section").forEach(sec => {
+      let any = false;
+      sec.querySelectorAll(".item").forEach(it => {
+        const hit = !q || it.dataset.t.includes(q);
+        it.style.display = hit ? "" : "none";
+        if (hit){ any = true; shown++; }
+      });
+      sec.style.display = any ? "" : "none";
+    });
+    $("empty").style.display = shown ? "none" : "block";
+  }
+  $("q").addEventListener("input", filter);
+
+  const NEW = "__new__";
+  function openForm(){
+    const names = merged().map(s => s.name);
+    $("fSec").innerHTML = names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("")
+      + `<option value="${NEW}">+ ตั้งหมวดใหม่...</option>`;
+    $("form").reset(); $("newSecWrap").style.display = "none"; $("err").textContent = "";
+    $("overlay").classList.add("show");
+    setTimeout(() => $("fTitle").focus(), 50);
+  }
+  function closeForm(){ $("overlay").classList.remove("show"); }
+  $("addBtn").addEventListener("click", openForm);
+  $("cancelBtn").addEventListener("click", closeForm);
+  $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) closeForm(); });
+  $("fSec").addEventListener("change", () => {
+    const isNew = $("fSec").value === NEW;
+    $("newSecWrap").style.display = isNew ? "" : "none";
+    if (isNew) $("fNewSec").focus();
+  });
+
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = $("fTitle").value.trim();
+    let url = $("fUrl").value.trim();
+    const section = $("fSec").value === NEW ? $("fNewSec").value.trim() : $("fSec").value;
+    if (!title) return $("err").textContent = "กรุณาใส่ชื่อหัวข้อ";
+    if (!url) return $("err").textContent = "กรุณาใส่ลิงก์";
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    try { new URL(url); } catch(_){ return $("err").textContent = "ลิงก์ไม่ถูกต้อง"; }
+    if (!section) return $("err").textContent = "กรุณาใส่ชื่อหมวดใหม่";
+    custom.push({ title, url, section, share: $("fShare").checked });
+    toast(saveCustom(custom) ? "เพิ่มแล้ว" : "เบราว์เซอร์นี้บันทึกไม่ได้ ลิงก์จะหายเมื่อปิดหน้า");
+    closeForm(); $("q").value = ""; render();
+  });
+
+  $("exportBtn").addEventListener("click", () => {
+    const code = "const SECTIONS = [\n" + merged().map(s =>
+      `    { name: ${JSON.stringify(s.name)}, items: [\n` +
+      s.items.map(i => `      { title: ${JSON.stringify(i.title)}, url: ${JSON.stringify(i.url)}${i.share ? ", share: true" : ""} },`).join("\n") +
+      `\n    ]},`).join("\n") + "\n  ];";
+    copyText(code).then(() => toast("คัดลอกแล้ว นำไปวางแทน SECTIONS ในไฟล์บน GitHub"))
+      .catch(() => prompt("คัดลอกโค้ดนี้:", code));
+  });
+
+  render();
+</script>
+</body>
+</html>
