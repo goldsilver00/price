@@ -122,6 +122,7 @@ body.locked #lockScreen{display:flex;}
     <button class="hdr-btn" id="lockBtn">🔒 ล็อก</button>
   </div>
 </header>
+
 <nav id="mainNav" class="no-print"></nav>
 <main id="mainContent"></main>
 <div id="modalRoot"></div>
@@ -137,8 +138,17 @@ const BRANCH_OPTIONS = ['ร้านทอง','ร้านหลอม 1','�
 // Given the monthly shop-wide stats {soldQty, goldWeight1, goldWeight2}, pick out just the
 // figure relevant to this employee's branch (ร้านทอง only cares about soldQty, ร้านหลอม 1/2
 // each only care about their own gold weight).
+// ผู้จัดการที่ดูแล 2 ร้าน (ร้านทอง + ร้านหลอมที่เลือกไว้) จะได้ค่าคอมมิชชั่นครึ่งหนึ่ง + อินเซนทีฟครึ่งหนึ่ง
+const SPLIT_SHARE = 0.5;
+function isSplitManager(emp){ return !!emp && emp.splitPay===true && emp.position==='ผู้จัดการ'; }
+function splitMeltOf(emp){ return emp.splitMeltBranch==='ร้านหลอม 2' ? 'ร้านหลอม 2' : 'ร้านหลอม 1'; }
+
 function shopStatsForBranch(emp, stats){
   if(!stats) return {soldQty:0, goldWeight:0};
+  if(isSplitManager(emp)){
+    const gw = splitMeltOf(emp)==='ร้านหลอม 2' ? (stats.goldWeight2||0) : (stats.goldWeight1||0);
+    return {soldQty: stats.soldQty||0, goldWeight: gw};
+  }
   if(emp.branch==='ร้านหลอม 1') return {soldQty:0, goldWeight: stats.goldWeight1||0};
   if(emp.branch==='ร้านหลอม 2') return {soldQty:0, goldWeight: stats.goldWeight2||0};
   return {soldQty: stats.soldQty||0, goldWeight:0}; // ร้านทอง, or legacy employees with no branch set
@@ -169,7 +179,8 @@ function defaultState(){
         'รองผู้จัดการ': { factor:0, commissionPerPiece:0, positionPay:2000 },
         'พนักงาน':   { factor:0, commissionPerPiece:0, positionPay:0 }
       },
-      monthlyShopStats: {} // key "YYYY-M" -> {soldQty, goldWeight1, goldWeight2} applied per employee's branch
+      monthlyShopStats: {}, // key "YYYY-M" -> {soldQty, goldWeight1, goldWeight2} applied per employee's branch
+      lotteryByMonth: {} // key "YYYY-M" -> {amount, percent, employeeIds:[]} ส่วนแบ่งค่าล็อตเตอรี่ หารเท่ากัน
     }
   };
 }
@@ -256,7 +267,9 @@ const EMP_COLUMNS = [
   {key:'fullName', label:'ชื่อ-นามสกุล', type:'string', get:e=>e.fullName||'', render:e=>esc(e.fullName)},
   {key:'nickname', label:'ชื่อเล่น', type:'string', get:e=>e.nickname||'', render:e=>esc(e.nickname)},
   {key:'position', label:'ตำแหน่ง', type:'string', get:e=>e.position||'', render:e=>esc(e.position||'-')},
-  {key:'branch', label:'ประจำร้าน', type:'string', get:e=>e.branch||'', render:e=>esc(e.branch||'-')},
+  {key:'branch', label:'ประจำร้าน', type:'string', get:e=>e.branch||'', render:e=> isSplitManager(e)
+      ? esc(e.branch||'-')+'<br><span class="badge warn">คอม ½ + อินเซนทีฟ ½ '+esc(splitMeltOf(e))+'</span>'
+      : esc(e.branch||'-')},
   {key:'probation', label:'ทดลองงาน', type:'string', get:e=>e.passedProbation===false?'0':'1',
     render:e=> e.passedProbation===false ? '<span class="badge warn">ยังไม่ผ่าน</span>' : '<span class="badge ok">ผ่านแล้ว</span>'},
   {key:'phone', label:'เบอร์โทร', type:'string', get:e=>e.phone||'', render:e=>esc(e.phone||'-')},
@@ -283,7 +296,48 @@ function sortEmployeeList(list){
   });
 }
 
+// แจ้งเตือนพนักงานที่จะครบรอบอายุงาน (ทุก 1/2/3... ปี) ภายในจำนวนวันที่กำหนด
+const ANNIVERSARY_ALERT_DAYS = 30;
+function upcomingAnniversaries(days){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const out = [];
+  state.employees.forEach(e=>{
+    if(e.active===false || !e.startDate) return;
+    const s = new Date(e.startDate+'T00:00:00');
+    if(isNaN(s)) return;
+    let cand = new Date(today.getFullYear(), s.getMonth(), s.getDate());
+    if(cand < today) cand = new Date(today.getFullYear()+1, s.getMonth(), s.getDate());
+    const diffDays = Math.round((cand - today)/86400000);
+    const years = cand.getFullYear() - s.getFullYear();
+    if(diffDays <= days && years >= 1) out.push({emp:e, date:cand, years, diffDays});
+  });
+  return out.sort((a,b)=>a.diffDays-b.diffDays);
+}
+function anniversaryCard(list){
+  const c = document.createElement('div'); c.className='card';
+  c.style.borderColor = '#f5b301'; c.style.background = '#fffbeb';
+  let html = `<h2>🎉 พนักงานครบรอบอายุงานใน ${ANNIVERSARY_ALERT_DAYS} วันข้างหน้า (${list.length} คน)</h2>
+    <p class="small">ตรวจสอบและปรับเงินเดือนตามรอบปี แล้วกดแก้ไขเพื่อเปิดหน้าข้อมูลพนักงาน</p>
+    <table><thead><tr><th>ชื่อ-นามสกุล</th><th>ครบ</th><th>วันที่ครบรอบ</th><th>เงินเดือนปัจจุบัน</th><th></th></tr></thead><tbody>`;
+  list.forEach(a=>{
+    const d = a.date;
+    const dateTxt = d.getDate()+' '+THAI_MONTHS[d.getMonth()+1]+' '+toBE(d.getFullYear());
+    const when = a.diffDays===0 ? ' <span class="badge danger">วันนี้</span>' : ' <span class="small">(อีก '+a.diffDays+' วัน)</span>';
+    html += `<tr><td>${esc(a.emp.fullName)} (${esc(a.emp.nickname)})</td>
+      <td><span class="badge warn">${a.years} ปี</span></td>
+      <td>${dateTxt}${when}</td>
+      <td>${fmtNum(a.emp.latestSalary)}</td>
+      <td><button class="btn secondary sm anniv-edit" data-id="${esc(a.emp.id)}">แก้ไขเงินเดือน</button></td></tr>`;
+  });
+  html += '</tbody></table>';
+  c.innerHTML = html;
+  c.querySelectorAll('.anniv-edit').forEach(b=>b.onclick = ()=>openEmployeeModal(b.dataset.id));
+  return c;
+}
+
 function renderEmployeesTab(main){
+  const ann = upcomingAnniversaries(ANNIVERSARY_ALERT_DAYS);
+  if(ann.length) main.appendChild(anniversaryCard(ann));
   const card = document.createElement('div');
   card.className='card';
   card.innerHTML = `<h2>รายชื่อพนักงาน</h2>`;
@@ -386,7 +440,8 @@ function openEmployeeModal(employeeId){
     id: uid(), fullName:'', nickname:'', address:'', phone:'', idCard:'', startDate:'', latestSalary:0,
     position: POSITION_OPTIONS[POSITION_OPTIONS.length-1], branch: BRANCH_OPTIONS[0],
     leaveQuota:{personal:7, sick:30, excess:15}, active:true, note:'',
-    passedProbation:true, hasSocialSecurity:true, hasSavings:true, openingSavings:0
+    passedProbation:true, hasSocialSecurity:true, hasSavings:true, openingSavings:0,
+    splitPay:false, splitMeltBranch:'ร้านหลอม 1'
   };
   const root = document.getElementById('modalRoot');
   root.innerHTML = `<div class="modal-bg"><div class="modal">
@@ -413,6 +468,18 @@ function openEmployeeModal(employeeId){
       </div>
     </div>
     <div class="hint">Factor / ค่าคอมต่อชิ้น / ค่าตำแหน่ง จะดึงค่าเริ่มต้นตามตำแหน่งจากแท็บ "ตั้งค่า" โดยอัตโนมัติ (ปรับได้อีกทีตอนคำนวณรายเดือน) — พนักงาน "ร้านทอง" จะได้รับเฉพาะค่าคอมมิชชั่นเท่านั้น ส่วน "ร้านหลอม 1" และ "ร้านหลอม 2" จะได้รับเฉพาะอินเซนทีฟจากน้ำหนักทองของร้านตัวเองเท่านั้น</div>
+    <div id="splitBox" style="margin-top:10px;padding:10px;border:1px dashed var(--warn);border-radius:8px;background:#fffbeb;">
+      <div class="row" style="align-items:flex-end;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="f_splitPay" style="width:auto;" ${emp.splitPay===true?'checked':''}>
+          <label for="f_splitPay" style="margin:0;">ผู้จัดการดูแล 2 ร้าน (ได้คอมมิชชั่น ½ + อินเซนทีฟ ½)</label>
+        </div>
+        <div><label>อินเซนทีฟครึ่งหนึ่งจากร้าน</label>
+          <select id="f_splitMelt">${['ร้านหลอม 1','ร้านหลอม 2'].map(b=>`<option value="${b}" ${splitMeltOf(emp)===b?'selected':''}>${b}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="hint">ใช้ได้เฉพาะตำแหน่ง "ผู้จัดการ" — ถ้าติ๊ก คนนี้จะได้ <b>ค่าคอมมิชชั่นร้านทอง 50%</b> + <b>อินเซนทีฟของร้านหลอมที่เลือก 50%</b> (ไม่สนว่าประจำร้านไหน)</div>
+    </div>
     <div class="row" style="margin-top:10px;">
       <div style="display:flex;align-items:center;gap:6px;">
         <input type="checkbox" id="f_passedProbation" style="width:auto;" ${emp.passedProbation!==false?'checked':''}>
@@ -454,6 +521,12 @@ function openEmployeeModal(employeeId){
     </div>
   </div></div>`;
 
+  const posSel = root.querySelector('#f_position');
+  const splitBox = root.querySelector('#splitBox');
+  const syncSplitBox = ()=>{ splitBox.style.display = posSel.value==='ผู้จัดการ' ? '' : 'none'; };
+  posSel.addEventListener('change', syncSplitBox);
+  syncSplitBox();
+
   root.querySelector('.close-x').onclick = closeModal;
   root.querySelector('#cancelBtn').onclick = closeModal;
   root.querySelector('.modal-bg').onclick = (e)=>{ if(e.target.classList.contains('modal-bg')) closeModal(); };
@@ -472,6 +545,8 @@ function openEmployeeModal(employeeId){
       latestSalary: Number(document.getElementById('f_salary').value)||0,
       active: document.getElementById('f_active').value === 'true',
       passedProbation: document.getElementById('f_passedProbation').checked,
+      splitPay: document.getElementById('f_position').value==='ผู้จัดการ' && document.getElementById('f_splitPay').checked,
+      splitMeltBranch: document.getElementById('f_splitMelt').value,
       hasSocialSecurity: document.getElementById('f_hasSSO').checked,
       hasSavings: document.getElementById('f_hasSavings').checked,
       openingSavings: Number(document.getElementById('f_openingSavings').value)||0,
@@ -484,6 +559,8 @@ function openEmployeeModal(employeeId){
     };
     const idx = state.employees.findIndex(e=>e.id===emp.id);
     if(idx>=0) state.employees[idx] = newEmp; else state.employees.push(newEmp);
+    // อัปเดตเฉพาะงวดที่ยังไม่บันทึก (drafts) ให้ตรงกับข้อมูลพนักงานล่าสุด; งวดที่บันทึกแล้วไม่เปลี่ยน
+    Object.values(state.drafts).forEach(d=>{ if(d.employeeId===newEmp.id) syncFromEmployee(newEmp, d); });
     saveState();
     recalcEmployeeChain(newEmp.id);
     closeModal();
@@ -829,8 +906,13 @@ function computeMonth(emp, prevBal, input){
   let O = D*E;                                  // อินเซนทีฟ (ร้านหลอม)
   // พนักงานแต่ละคนได้รับค่าตอบแทนตามร้านที่ตัวเองประจำอยู่เท่านั้น: ร้านทอง = คอมมิชชั่นอย่างเดียว,
   // ร้านหลอม 1/2 = อินเซนทีฟของร้านตัวเองอย่างเดียว (อีกฝั่งจะถูกปัดเป็น 0 เสมอ)
-  if(emp.branch==='ร้านหลอม 1' || emp.branch==='ร้านหลอม 2') N = 0;
-  if(emp.branch==='ร้านทอง') O = 0;
+  if(isSplitManager(emp)){
+    // ผู้จัดการดูแล 2 ร้าน: ได้ครึ่งหนึ่งของทั้งคอมมิชชั่นและอินเซนทีฟ (ร้านหลอมที่เลือกไว้)
+    N = N*SPLIT_SHARE; O = O*SPLIT_SHARE;
+  } else {
+    if(emp.branch==='ร้านหลอม 1' || emp.branch==='ร้านหลอม 2') N = 0;
+    if(emp.branch==='ร้านทอง') O = 0;
+  }
   // พนักงานที่ยังไม่ผ่านการทดลองงานจะไม่ได้รับทั้งค่าคอมมิชชั่นและอินเซนทีฟเลย ไม่ว่าประจำร้านไหน
   if(emp.passedProbation===false){ N = 0; O = 0; }
   const P = Number(input.leavePersonal)||0, Q = Number(input.leaveSick)||0, R = Number(input.leaveExcess)||0;
@@ -846,15 +928,30 @@ function computeMonth(emp, prevBal, input){
   const AA = emp.hasSavings===false ? 0 : G*3/100; // เงินออม 3% (ถ้าไม่ได้ออมจะเป็น 0)
   const AB = (prevBal.cumulativeSavings||0) + AA; // เงินออมสะสม (เริ่มจากยอดออมตั้งต้นของพนักงาน)
   const L = Number(input.ot)||0;                // โอที (บาท)
+  const LT = Number(input.lottery)||0;          // ส่วนแบ่งค่าล็อตเตอรี่ (บาท)
   const M = Number(input.positionPay)||0;       // ค่าตำแหน่ง
   const Y = Number(input.damage)||0;            // ค่าเสียหาย
-  const AC = G+K+L+M+N+O-W-Z-AA-Y-X;            // สรุปเงินเดือน (สุทธิ)
+  const AC = G+K+L+M+N+O+LT-W-Z-AA-Y-X;            // สรุปเงินเดือน (สุทธิ)
   return {
-    G,F,H,I,J,K,B,C,N,D,E,O,P,Q,R,T,U,V,W,S,X,Z,AA,AB,L,M,Y,AC,
+    G,F,H,I,J,K,B,C,N,D,E,O,P,Q,R,T,U,V,W,S,X,Z,AA,AB,L,M,Y,AC,LT, lottery:LT,
     netPay:AC, holidayPay:K, commission:N, incentive:O,
     excessLeaveDeduction:W, lateDeduction:X, socialSecurity:Z, savings:AA,
     cumulativeSavingsAfter:AB, leaveBalancePersonalAfter:T, leaveBalanceSickAfter:U, leaveBalanceExcessAfter:V
   };
+}
+
+// ดึงค่าที่มาจากข้อมูลพนักงานมาใส่ในงวด (ไม่แตะค่าที่กรอกเองในงวด เช่น ลา, โอที, ค่าเสียหาย)
+function syncFromEmployee(emp, rec){
+  const pos = (state.settings.positions && state.settings.positions[emp.position]) || {factor:0, commissionPerPiece:0, positionPay:0};
+  const stats = shopStatsForBranch(emp, (state.settings.monthlyShopStats||{})[rec.year+'-'+rec.month] || null);
+  const inp = rec.input;
+  inp.salary = emp.latestSalary;
+  inp.soldQty = stats.soldQty;
+  inp.goldWeight = stats.goldWeight;
+  inp.commissionRate = pos.commissionPerPiece||0;
+  inp.factor = pos.factor||0;
+  inp.positionPay = pos.positionPay||0;
+  inp.lottery = lotteryShareFor(emp.id, rec.year, rec.month);
 }
 
 function recalcEmployeeChain(employeeId){
@@ -938,7 +1035,7 @@ function renderCalcBody(main){
         soldQty: branchStats.soldQty, commissionRate: posDefaults.commissionPerPiece||0,
         goldWeight: branchStats.goldWeight, factor: posDefaults.factor||0,
         leavePersonal:0, leaveSick:0, leaveExcess:0, leaveDates:{p:[],s:[],e:[],h:[]}, halfDays:{p:[],s:[],e:[],h:[]},
-        lateCount:0, ot:0, positionPay: posDefaults.positionPay||0, damage:0, note:''
+        lateCount:0, ot:0, positionPay: posDefaults.positionPay||0, damage:0, lottery: lotteryShareFor(emp.id, calcSel.year, calcSel.month), note:''
       },
       computed: null
     };
@@ -1055,28 +1152,30 @@ function renderCalcBody(main){
   wrap.appendChild(attCard);
 
   // manual inputs
-  const isGoldShop = emp.branch==='ร้านทอง';
-  const isMelt = emp.branch==='ร้านหลอม 1' || emp.branch==='ร้านหลอม 2';
+  const isSplit = isSplitManager(emp);
+  const isGoldShop = !isSplit && emp.branch==='ร้านทอง';
+  const isMelt = !isSplit && (emp.branch==='ร้านหลอม 1' || emp.branch==='ร้านหลอม 2');
   const probationBlocked = emp.passedProbation===false;
   const inCard = document.createElement('div'); inCard.className='card no-print';
-  const branchMsg = isGoldShop? 'จะได้รับเฉพาะค่าคอมมิชชั่นเท่านั้น (ช่องน้ำหนักทอง/Factor ถูกปิดไว้เพราะไม่มีผลกับคนนี้)' : isMelt? 'จะได้รับเฉพาะอินเซนทีฟจากน้ำหนักทองของร้านตัวเองเท่านั้น (ช่องจำนวนขาย/ค่าคอมถูกปิดไว้เพราะไม่มีผลกับคนนี้)' : 'ยังไม่ได้กำหนดร้าน ไปตั้งค่าที่หน้าข้อมูลพนักงาน';
+  const branchMsg = isSplit? '<b>ผู้จัดการดูแล 2 ร้าน</b> — ได้ค่าคอมมิชชั่นร้านทอง 50% + อินเซนทีฟ'+esc(splitMeltOf(emp))+' 50% (แก้ไขจำนวนขาย/ค่าคอม/น้ำหนักทอง/Factor ได้ทุกช่อง)' : isGoldShop? 'จะได้รับเฉพาะค่าคอมมิชชั่นเท่านั้น (ช่องน้ำหนักทอง/Factor ถูกปิดไว้เพราะไม่มีผลกับคนนี้)' : isMelt? 'จะได้รับเฉพาะอินเซนทีฟจากน้ำหนักทองของร้านตัวเองเท่านั้น (ช่องจำนวนขาย/ค่าคอมถูกปิดไว้เพราะไม่มีผลกับคนนี้)' : 'ยังไม่ได้กำหนดร้าน ไปตั้งค่าที่หน้าข้อมูลพนักงาน';
   const probationMsg = probationBlocked ? ' <b style="color:var(--danger)">พนักงานคนนี้ยังไม่ผ่านการทดลองงาน จึงไม่ได้รับค่าคอมมิชชั่น/อินเซนทีฟในเดือนนี้ (ช่องที่เกี่ยวข้องถูกปิดไว้ทั้งหมด)</b>' : '';
   inCard.innerHTML = `<h2>ข้อมูลประจำเดือน</h2>
     <p class="small">พนักงานคนนี้ประจำ <b>${esc(emp.branch||'ยังไม่ระบุร้าน')}</b> — ${branchMsg}${probationMsg}</p>
     <p class="small">หยุด(วัน)ที่ใช้จริง: <b>${rec.input.holidayTaken||0}</b> วัน (นับจากวันที่ทำเครื่องหมาย "หยุด" ในปฏิทินด้านบน)</p>`;
-  const goldWeightLabel = emp.branch==='ร้านหลอม 2' ? 'น้ำหนักทอง (ร้านหลอม 2)' : 'น้ำหนักทอง (ร้านหลอม 1)';
+  const meltForLabel = isSplit ? splitMeltOf(emp) : (emp.branch==='ร้านหลอม 2' ? 'ร้านหลอม 2' : 'ร้านหลอม 1');
+  const goldWeightLabel = 'น้ำหนักทอง ('+meltForLabel+')';
   const fields = [
     ['salary','เงินเดือน (บาท)'],['monthlyHoliday','วันหยุดประจำเดือน (ค่าเริ่มต้นจากตั้งค่า)'],
     ['soldQty','จำนวนสินค้าที่ขายได้ (ร้านทอง)', isMelt||probationBlocked], ['commissionRate','ค่าคอมต่อชิ้น', isMelt||probationBlocked],
     ['goldWeight',goldWeightLabel, isGoldShop||probationBlocked], ['factor','Factor', isGoldShop||probationBlocked],
-    ['ot','โอที (บาท)'],['positionPay','ค่าตำแหน่ง (บาท)'],
+    ['ot','โอที (บาท)'],['positionPay','ค่าตำแหน่ง (บาท)'],['lottery','ส่วนแบ่งค่าล็อตเตอรี่ (บาท)'],
     ['lateCount','มาสาย (วัน)'],['damage','ค่าเสียหาย (บาท)']
   ];
   const grid = document.createElement('div'); grid.className='row'; grid.style.flexWrap='wrap';
   fields.forEach(([key,label,disabled])=>{
     const d = document.createElement('div'); d.style.minWidth='190px';
     if(disabled) d.style.opacity='0.5';
-    d.innerHTML = `<label>${label}</label><input type="number" step="any" data-key="${key}" value="${rec.input[key]}" ${disabled?'disabled':''}>`;
+    d.innerHTML = `<label>${label}</label><input type="number" step="any" data-key="${key}" value="${rec.input[key]??0}" ${disabled?'disabled':''}>`;
     grid.appendChild(d);
   });
   inCard.appendChild(grid);
@@ -1125,6 +1224,31 @@ function renderCalcBody(main){
   if(rec.computed) renderSummary(sumWrap, emp, rec);
 }
 
+// ส่วนแบ่งล็อตเตอรี่ที่พนักงานคนนี้ได้ในเดือนนั้น (หารเท่ากันตามรายชื่อที่ติ๊กไว้)
+function lotteryShareFor(empId, y, m){
+  const s = (state.settings.lotteryByMonth||{})[y+'-'+m];
+  if(!s || !(s.employeeIds||[]).includes(empId)) return 0;
+  return Math.round(((s.amount||0)*(s.percent||0)/100/s.employeeIds.length)*100)/100;
+}
+
+// สร้างงวดเงินเดือนใหม่ (ยังไม่บันทึก) พร้อมค่าเริ่มต้นจากตั้งค่า
+function newPayrollRecord(emp, y, m){
+  const posDefaults = (state.settings.positions && state.settings.positions[emp.position]) || {factor:0, commissionPerPiece:0, positionPay:0};
+  const holidayDefault = state.settings.holidayByMonth[y+'-'+m];
+  const branchStats = shopStatsForBranch(emp, (state.settings.monthlyShopStats||{})[y+'-'+m] || null);
+  return {
+    id: uid(), employeeId: emp.id, year:y, month:m,
+    input: {
+      salary: emp.latestSalary, monthlyHoliday: holidayDefault!=null?holidayDefault:0, holidayTaken:0,
+      soldQty: branchStats.soldQty, commissionRate: posDefaults.commissionPerPiece||0,
+      goldWeight: branchStats.goldWeight, factor: posDefaults.factor||0,
+      leavePersonal:0, leaveSick:0, leaveExcess:0, leaveDates:{p:[],s:[],e:[],h:[]}, halfDays:{p:[],s:[],e:[],h:[]},
+      lateCount:0, ot:0, positionPay: posDefaults.positionPay||0, damage:0, lottery: lotteryShareFor(emp.id, y, m), note:''
+    },
+    computed: null
+  };
+}
+
 function getPrevBalance(employeeId, year, month){
   const emp = state.employees.find(e=>e.id===employeeId);
   const recs = state.records.filter(r=>r.employeeId===employeeId && (r.year<year || (r.year===year && r.month<month)))
@@ -1138,11 +1262,13 @@ function getPrevBalance(employeeId, year, month){
 // (since it overrides everything) over the branch-exclusivity reason.
 function commissionNote(emp){
   if(emp.passedProbation===false) return ' (ไม่ได้รับ - ยังไม่ผ่านทดลองงาน)';
+  if(isSplitManager(emp)) return ' x 50% (ดูแล 2 ร้าน)';
   if(emp.branch && emp.branch!=='ร้านทอง') return ' (ไม่ได้รับ - ประจำ'+esc(emp.branch)+')';
   return '';
 }
 function incentiveNote(emp){
   if(emp.passedProbation===false) return ' (ไม่ได้รับ - ยังไม่ผ่านทดลองงาน)';
+  if(isSplitManager(emp)) return ' x 50% (ดูแล 2 ร้าน)';
   if(emp.branch==='ร้านทอง') return ' (ไม่ได้รับ - ประจำร้านทอง)';
   return '';
 }
@@ -1156,9 +1282,10 @@ function renderSummary(sumWrap, emp, rec){
     <div class="line"><span>เงินเดือนพื้นฐาน</span><span>${fmtNum(c.G)}</span></div>
     <div class="line"><span>ค่าแรงวันหยุด (ทำงาน ${c.I} วัน x ${fmtNum(c.J)})</span><span class="pos">+${fmtNum(c.K)}</span></div>
     <div class="line"><span>โอที</span><span class="pos">+${fmtNum(c.L)}</span></div>
+    <div class="line"><span>ส่วนแบ่งค่าล็อตเตอรี่</span><span class="pos">+${fmtNum(c.LT||0)}</span></div>
     <div class="line"><span>ค่าตำแหน่ง</span><span class="pos">+${fmtNum(c.M)}</span></div>
     <div class="line"><span>คอมมิชชั่น (ร้านทอง ${c.B} ชิ้น x ${fmtNum(c.C)})${commissionNote(emp)}</span><span class="pos">+${fmtNum(c.N)}</span></div>
-    <div class="line"><span>อินเซนทีฟ (${esc(emp.branch&&emp.branch!=='ร้านทอง'?emp.branch:'ร้านหลอม')} ${fmtNum(c.D)})${incentiveNote(emp)}</span><span class="pos">+${fmtNum(c.O)}</span></div>
+    <div class="line"><span>อินเซนทีฟ (${esc(isSplitManager(emp)?splitMeltOf(emp):(emp.branch&&emp.branch!=='ร้านทอง'?emp.branch:'ร้านหลอม'))} ${fmtNum(c.D)} x ${c.E})${incentiveNote(emp)}</span><span class="pos">+${fmtNum(c.O)}</span></div>
     <div class="line"><span>หักวันลาเกินกำหนด (${c.R} วัน)</span><span class="neg">-${fmtNum(c.W)}</span></div>
     <div class="line"><span>หักมาสาย (${c.S} วัน)</span><span class="neg">-${fmtNum(c.X)}</span></div>
     <div class="line"><span>ประกันสังคม ${state.settings.socialSecurityRate}%${emp.hasSocialSecurity===false?' (ไม่ได้เข้าประกันสังคม)':''}</span><span class="neg">-${fmtNum(c.Z)}</span></div>
@@ -1228,11 +1355,11 @@ function renderHistoryTab(main){
 }
 
 function exportHistoryExcel(){
-  const rows = [['พนักงาน','ชื่อเล่น','ปี(พ.ศ.)','เดือน','เงินเดือนพื้นฐาน','ค่าแรงวันหยุด','โอที','ค่าตำแหน่ง','คอมมิชชั่น','อินเซนทีฟ','หักลาเกินกำหนด','หักมาสาย','ประกันสังคม','เงินออม','ค่าเสียหาย','เงินเดือนสุทธิ','เหลือลากิจ','เหลือลาป่วย','เหลือลาเกินกำหนด','เงินออมสะสม']];
+  const rows = [['พนักงาน','ชื่อเล่น','ปี(พ.ศ.)','เดือน','เงินเดือนพื้นฐาน','ค่าแรงวันหยุด','โอที','ค่าตำแหน่ง','คอมมิชชั่น','อินเซนทีฟ','ส่วนแบ่งล็อตเตอรี่','หักลาเกินกำหนด','หักมาสาย','ประกันสังคม','เงินออม','ค่าเสียหาย','เงินเดือนสุทธิ','เหลือลากิจ','เหลือลาป่วย','เหลือลาเกินกำหนด','เงินออมสะสม']];
   state.records.slice().sort((a,b)=>a.year-b.year||a.month-b.month).forEach(r=>{
     const emp = state.employees.find(e=>e.id===r.employeeId);
     const c = r.computed || {};
-    rows.push([emp?emp.fullName:'', emp?emp.nickname:'', toBE(r.year), THAI_MONTHS[r.month], c.G,c.K,c.L,c.M,c.N,c.O,c.W,c.X,c.Z,c.AA,c.Y,c.AC,c.T,c.U,c.V,c.AB]);
+    rows.push([emp?emp.fullName:'', emp?emp.nickname:'', toBE(r.year), THAI_MONTHS[r.month], c.G,c.K,c.L,c.M,c.N,c.O,c.LT||0,c.W,c.X,c.Z,c.AA,c.Y,c.AC,c.T,c.U,c.V,c.AB]);
   });
   const ws = XLSX.utils.aoa_to_sheet(rows);
   const wb = XLSX.utils.book_new();
@@ -1388,7 +1515,7 @@ function renderSettingsTab(main){
             soldQty:0, commissionRate: posDefaults.commissionPerPiece||0,
             goldWeight:0, factor: posDefaults.factor||0,
             leavePersonal:0, leaveSick:0, leaveExcess:0, leaveDates:{p:[],s:[],e:[],h:[]}, halfDays:{p:[],s:[],e:[],h:[]},
-            lateCount:0, ot:0, positionPay: posDefaults.positionPay||0, damage:0, note:''
+            lateCount:0, ot:0, positionPay: posDefaults.positionPay||0, damage:0, lottery: lotteryShareFor(emp.id, y, m), note:''
           },
           computed: null
         };
@@ -1404,6 +1531,130 @@ function renderSettingsTab(main){
     drawShopStatsHistory();
     toast('ตั้งยอดขาย/น้ำหนักทองให้พนักงาน '+count+' คนแล้ว');
   };
+
+  // --- ส่วนแบ่งค่าล็อตเตอรี่ ---
+  if(!state.settings.lotteryByMonth) state.settings.lotteryByMonth = {};
+  const lotCard = document.createElement('div'); lotCard.className='card';
+  lotCard.innerHTML = '<h2>ส่วนแบ่งค่าล็อตเตอรี่</h2><p class="small">กรอกยอดล็อตเตอรี่ที่รับซื้อทั้งเดือน แล้วติ๊กพนักงานที่เกี่ยวข้อง ระบบจะคิด % ที่กำหนด แล้ว<b>หารเท่ากัน</b>ให้แต่ละคน และบวกเข้าเงินเดือนของเดือนนั้น (เช่น 300,000 × 1% = 3,000 ÷ 3 คน = คนละ 1,000 บาท)</p>';
+  const lotForm = document.createElement('div'); lotForm.className='row';
+  lotForm.innerHTML = `
+    <div><label>ปี (พ.ศ.)</label><select id="lt_year">${yearOpts.map(y=>`<option value="${y-543}" ${(y-543)===new Date().getFullYear()?'selected':''}>${y}</option>`).join('')}</select></div>
+    <div><label>เดือน</label><select id="lt_month">${THAI_MONTHS.map((m,i)=> i===0?'':`<option value="${i}" ${i===new Date().getMonth()+1?'selected':''}>${m}</option>`).join('')}</select></div>
+    <div><label>ยอดรับซื้อล็อตเตอรี่ทั้งเดือน (บาท)</label><input type="number" step="any" id="lt_amount" value="0"></div>
+    <div><label>แบ่งให้พนักงาน (%)</label><input type="number" step="any" id="lt_percent" value="1"></div>
+  `;
+  lotCard.appendChild(lotForm);
+  const lotEmpWrap = document.createElement('div'); lotEmpWrap.style.margin='10px 0';
+  lotCard.appendChild(lotEmpWrap);
+  const lotPreview = document.createElement('div'); lotPreview.className='summary-box'; lotPreview.style.marginBottom='10px';
+  lotCard.appendChild(lotPreview);
+  const lotApplyBtn = document.createElement('button'); lotApplyBtn.className='btn'; lotApplyBtn.textContent='บันทึกและแบ่งให้พนักงาน';
+  lotCard.appendChild(lotApplyBtn);
+  const lotHistoryWrap = document.createElement('div'); lotHistoryWrap.style.marginTop='16px';
+  lotCard.appendChild(lotHistoryWrap);
+  main.appendChild(lotCard);
+
+  // ค่าเริ่มต้นของคนที่ติ๊ก = รายชื่อจากเดือนล่าสุดที่เคยบันทึก
+  function lastLotteryIds(){
+    const ks = Object.keys(state.settings.lotteryByMonth).sort((a,b)=>{ const [ya,ma]=a.split('-').map(Number), [yb,mb]=b.split('-').map(Number); return ya-yb||ma-mb; });
+    return ks.length ? (state.settings.lotteryByMonth[ks[ks.length-1]].employeeIds||[]) : [];
+  }
+  function drawLotteryEmployees(selectedIds){
+    const list = state.employees.filter(e=>e.active!==false);
+    if(list.length===0){ lotEmpWrap.innerHTML='<p class="empty">ยังไม่มีพนักงานที่ทำงานอยู่</p>'; return; }
+    lotEmpWrap.innerHTML = '<label>พนักงานที่เกี่ยวข้อง (หารเท่ากัน)</label><div style="display:flex;flex-wrap:wrap;gap:8px 18px;">' +
+      list.map(e=>`<label style="display:flex;align-items:center;gap:5px;font-weight:400;color:var(--text);font-size:13.5px;margin:0;"><input type="checkbox" class="lt_emp" value="${e.id}" style="width:auto;" ${selectedIds.includes(e.id)?'checked':''}>${esc(e.fullName)} (${esc(e.nickname)})</label>`).join('') + '</div>';
+    lotEmpWrap.querySelectorAll('.lt_emp').forEach(cb=>cb.addEventListener('change', updateLotteryPreview));
+  }
+  function readLotteryForm(){
+    return {
+      y: Number(lotForm.querySelector('#lt_year').value),
+      m: Number(lotForm.querySelector('#lt_month').value),
+      amount: Number(lotForm.querySelector('#lt_amount').value)||0,
+      percent: Number(lotForm.querySelector('#lt_percent').value)||0,
+      ids: Array.from(lotEmpWrap.querySelectorAll('.lt_emp:checked')).map(cb=>cb.value)
+    };
+  }
+  function updateLotteryPreview(){
+    const f = readLotteryForm();
+    const pool = f.amount*f.percent/100;
+    const each = f.ids.length ? pool/f.ids.length : 0;
+    lotPreview.innerHTML = `
+      <div class="line"><span>ยอดรับซื้อ ${fmtNum(f.amount)} × ${f.percent}%</span><span>${fmtNum(pool)} บาท</span></div>
+      <div class="line"><span>จำนวนพนักงานที่เกี่ยวข้อง</span><span>${f.ids.length} คน</span></div>
+      <div class="line total"><span>ได้คนละ</span><span>${fmtNum(each)} บาท</span></div>`;
+  }
+  function loadLotteryMonth(){
+    const f = readLotteryForm();
+    const saved = state.settings.lotteryByMonth[f.y+'-'+f.m];
+    if(saved){
+      lotForm.querySelector('#lt_amount').value = saved.amount||0;
+      lotForm.querySelector('#lt_percent').value = saved.percent!=null?saved.percent:1;
+      drawLotteryEmployees(saved.employeeIds||[]);
+    } else {
+      lotForm.querySelector('#lt_amount').value = 0;
+      drawLotteryEmployees(lastLotteryIds());
+    }
+    updateLotteryPreview();
+  }
+  lotForm.querySelector('#lt_year').addEventListener('change', loadLotteryMonth);
+  lotForm.querySelector('#lt_month').addEventListener('change', loadLotteryMonth);
+  lotForm.querySelector('#lt_amount').addEventListener('input', updateLotteryPreview);
+  lotForm.querySelector('#lt_percent').addEventListener('input', updateLotteryPreview);
+
+  function drawLotteryHistory(){
+    const keys = Object.keys(state.settings.lotteryByMonth).sort((a,b)=>{ const [ya,ma]=a.split('-').map(Number), [yb,mb]=b.split('-').map(Number); return ya-yb||ma-mb; });
+    if(keys.length===0){ lotHistoryWrap.innerHTML = '<p class="empty">ยังไม่เคยบันทึกส่วนแบ่งล็อตเตอรี่</p>'; return; }
+    const table = document.createElement('table');
+    table.innerHTML = '<thead><tr><th>งวด</th><th>ยอดรับซื้อ</th><th>%</th><th>ยอดแบ่ง</th><th>พนักงาน</th><th>ได้คนละ</th><th></th></tr></thead>';
+    const tb = document.createElement('tbody');
+    keys.forEach(k=>{
+      const [y,m] = k.split('-').map(Number);
+      const s = state.settings.lotteryByMonth[k];
+      const pool = (s.amount||0)*(s.percent||0)/100;
+      const n = (s.employeeIds||[]).length;
+      const names = (s.employeeIds||[]).map(id=>{ const e=state.employees.find(x=>x.id===id); return e?e.nickname:'(ลบแล้ว)'; }).join(', ');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${THAI_MONTHS[m]} ${toBE(y)}</td><td>${fmtNum(s.amount)}</td><td>${s.percent}%</td><td>${fmtNum(pool)}</td><td>${esc(names)||'-'}</td><td><b>${fmtNum(n?pool/n:0)}</b></td><td></td>`;
+      const editBtn = document.createElement('button'); editBtn.className='btn secondary sm'; editBtn.textContent='แก้ไข';
+      editBtn.onclick = ()=>{
+        lotForm.querySelector('#lt_year').value = y; lotForm.querySelector('#lt_month').value = m;
+        loadLotteryMonth();
+        lotCard.scrollIntoView({behavior:'smooth', block:'start'});
+      };
+      tr.lastElementChild.appendChild(editBtn);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    lotHistoryWrap.innerHTML = '<div class="small" style="margin-bottom:6px;"><b>ประวัติที่บันทึกไว้</b></div>';
+    lotHistoryWrap.appendChild(table);
+  }
+
+  lotApplyBtn.onclick = ()=>{
+    const f = readLotteryForm();
+    if(f.ids.length===0 && !confirm('ยังไม่ได้ติ๊กพนักงานเลย ต้องการบันทึกเป็น 0 (ล้างส่วนแบ่งของเดือนนี้) หรือไม่?')) return;
+    const pool = f.amount*f.percent/100;
+    const each = f.ids.length ? Math.round((pool/f.ids.length)*100)/100 : 0;
+    if(f.ids.length && !confirm(`งวด ${THAI_MONTHS[f.m]} ${toBE(f.y)}\nยอดแบ่ง ${fmtNum(pool)} บาท ÷ ${f.ids.length} คน = คนละ ${fmtNum(each)} บาท\nยืนยันหรือไม่?`)) return;
+    state.settings.lotteryByMonth[f.y+'-'+f.m] = {amount:f.amount, percent:f.percent, employeeIds:f.ids};
+    state.employees.forEach(emp=>{
+      const selected = f.ids.includes(emp.id);
+      const draftKey = emp.id+'_'+f.y+'_'+f.m;
+      let rec = state.records.find(r=>r.employeeId===emp.id && r.year===f.y && r.month===f.m) || state.drafts[draftKey];
+      if(!rec){
+        if(!selected) return; // ไม่ต้องสร้างงวดใหม่ให้คนที่ไม่ได้รับ
+        rec = newPayrollRecord(emp, f.y, f.m);
+        state.drafts[draftKey] = rec;
+      }
+      rec.input.lottery = selected ? each : 0;
+    });
+    saveState();
+    state.employees.forEach(e=>recalcEmployeeChain(e.id));
+    drawLotteryHistory(); updateLotteryPreview();
+    toast('แบ่งค่าล็อตเตอรี่ให้พนักงาน '+f.ids.length+' คนแล้ว (คนละ '+fmtNum(each)+' บาท)');
+  };
+  loadLotteryMonth();
+  drawLotteryHistory();
 
   // --- ตำแหน่งพนักงาน ---
   const posCard = document.createElement('div'); posCard.className='card';
