@@ -118,6 +118,7 @@ body.locked #lockScreen{display:flex;}
   </div>
   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
     <div class="sub" id="saveStatus"></div>
+    <button class="hdr-btn" id="abStatus" title="สำรองอัตโนมัติ">สำรองอัตโนมัติ: …</button>
     <button class="hdr-btn" id="chgPwBtn">เปลี่ยนรหัส</button>
     <button class="hdr-btn" id="lockBtn">🔒 ล็อก</button>
   </div>
@@ -1686,6 +1687,7 @@ function renderSettingsTab(main){
 
 /* ============================= BACKUP TAB ============================= */
 function renderBackupTab(main){
+  main.appendChild(autoBackupCard());
   const card = document.createElement('div'); card.className='card';
   card.innerHTML = `<h2>สำรอง / กู้คืนข้อมูล</h2>
     <p class="small">ข้อมูลทั้งหมดถูกเก็บไว้ในเบราว์เซอร์บนเครื่องนี้เท่านั้น แนะนำให้ "ส่งออกไฟล์สำรอง" เก็บไว้เป็นระยะ เผื่อกรณีล้างข้อมูลเบราว์เซอร์หรือย้ายไปใช้เครื่องอื่น</p>`;
@@ -1729,6 +1731,114 @@ function renderBackupTab(main){
   main.appendChild(dangerCard);
 }
 
+/* ============================= AUTO BACKUP (File System Access API) ============================= */
+// เลือกโฟลเดอร์ครั้งเดียว ทุกครั้งที่บันทึก จะเขียนไฟล์สำรองลงโฟลเดอร์ย่อย "สำรองข้อมูลเงินเดือน"
+// สำรองล่าสุด.json = ข้อมูลล่าสุดเสมอ, สำรอง ปปปป-ดด-วว.json = เก็บวันละ 1 ไฟล์
+const AB_SUB = 'สำรองข้อมูลเงินเดือน';
+const FS_OK = 'showDirectoryPicker' in window;
+let abDir=null, abState='off', abLast=null, abTimer=null, abErr='', abReady=false;
+const abIdb=()=>new Promise((res,rej)=>{const r=indexedDB.open('payroll_fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function abGet(k){try{const d=await abIdb();return await new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+async function abSet(k,v){try{const d=await abIdb();await new Promise(r=>{const t=d.transaction('kv','readwrite');v==null?t.objectStore('kv').delete(k):t.objectStore('kv').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
+async function abPerm(h,ask){if(!h.queryPermission)return true;const o={mode:'readwrite'};if(await h.queryPermission(o)==='granted')return true;return ask?(await h.requestPermission(o))==='granted':false}
+function abToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+async function abWrite(dir,name,text){const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(text);await w.close();}
+
+function abRender(){
+  const b=document.getElementById('abStatus'); if(!b) return;
+  const t={on:'✓ สำรองอัตโนมัติ'+(abLast?' '+abLast.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):''),
+    need:'⚠ กดเพื่อเปิดสำรองอัตโนมัติ', off:'⚠ ยังไม่ได้ตั้งสำรองอัตโนมัติ', err:'⚠ สำรองไม่สำเร็จ', na:'สำรองอัตโนมัติ: ใช้ไม่ได้ในเบราว์เซอร์นี้'}[abState];
+  b.textContent=t;
+  b.style.background = abState==='on' ? 'rgba(21,128,61,.85)' : abState==='na' ? 'rgba(255,255,255,.14)' : 'rgba(180,83,9,.9)';
+  const info=document.getElementById('abInfo'); if(!info) return;
+  info.innerHTML = abState==='na' ? 'เบราว์เซอร์นี้ไม่รองรับการสำรองอัตโนมัติ — เปิดโปรแกรมด้วย <b>Google Chrome</b> หรือ <b>Microsoft Edge</b> บนคอมพิวเตอร์ หรือใช้ "ส่งออกไฟล์สำรอง" ด้านล่างแทน'
+    : abState==='on' ? `<span style="color:var(--success)"><b>เปิดใช้งานอยู่</b></span> · โฟลเดอร์: <b>${esc(abDir&&abDir.name)}</b> › ${AB_SUB}${abLast?' · สำรองล่าสุด '+abLast.toLocaleString('th-TH'):''}`
+    : abState==='need' ? `ตั้งโฟลเดอร์ <b>${esc(abDir&&abDir.name)}</b> ไว้แล้ว แต่เบราว์เซอร์ขออนุญาตใหม่ทุกครั้งที่เปิดโปรแกรม — กดปุ่มสีส้มมุมขวาบน แล้วเลือก "อนุญาต / Allow"`
+    : abState==='err' ? 'เขียนไฟล์ไม่สำเร็จ: '+esc(abErr)+' — ลองกด "เลือกโฟลเดอร์สำรองอัตโนมัติ" ใหม่'
+    : 'ยังไม่ได้เลือกโฟลเดอร์';
+  ['abNow','abRestore','abOff'].forEach(id=>{const x=document.getElementById(id); if(x) x.disabled=!abDir;});
+  const pk=document.getElementById('abPick'); if(pk) pk.disabled=!FS_OK;
+}
+async function doAutoBackup(manual){
+  if(!abDir) return false;
+  try{
+    if(!await abPerm(abDir, manual)){ abState='need'; abRender(); return false; }
+    const sub=await abDir.getDirectoryHandle(AB_SUB,{create:true}), txt=JSON.stringify(state,null,1);
+    await abWrite(sub,'สำรองล่าสุด.json',txt); await abWrite(sub,'สำรอง '+abToday()+'.json',txt);
+    abLast=new Date(); abState='on'; abRender(); if(manual) toast('สำรองข้อมูลแล้ว'); return true;
+  }catch(e){ abErr=e.message||String(e); abState='err'; abRender(); return false; }
+}
+function queueAutoBackup(){
+  if(!abReady || !abDir || abState==='need') return;
+  clearTimeout(abTimer); abTimer=setTimeout(()=>doAutoBackup(false), 1500);
+}
+// ทุกครั้งที่บันทึกข้อมูล ให้สำรองตามไปด้วย
+const _saveStateNoBackup = saveState;
+saveState = function(){ _saveStateNoBackup(); queueAutoBackup(); };
+
+function applyRestoredState(d){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+  state = loadState(); render();
+}
+async function restoreFromFolder(){
+  try{
+    if(!await abPerm(abDir,true)) return;
+    const sub=await abDir.getDirectoryHandle(AB_SUB);
+    const d=JSON.parse(await (await (await sub.getFileHandle('สำรองล่าสุด.json')).getFile()).text());
+    if(!confirm(`กู้คืนจาก "สำรองล่าสุด.json" (พนักงาน ${(d.employees||[]).length} คน, งวดเงินเดือน ${(d.records||[]).length} งวด)?\nข้อมูลในเบราว์เซอร์ตอนนี้จะถูกแทนที่`)) return;
+    applyRestoredState(d); toast('กู้คืนข้อมูลแล้ว');
+  }catch(e){ toast('ไม่พบไฟล์สำรองในโฟลเดอร์นี้'); }
+}
+
+function autoBackupCard(){
+  const c=document.createElement('div'); c.className='card';
+  c.innerHTML=`<h2>สำรองข้อมูลอัตโนมัติ</h2>
+    <p class="small">เลือกโฟลเดอร์ในเครื่องหนึ่งครั้ง (แนะนำโฟลเดอร์ที่ซิงก์กับ Google Drive / OneDrive) หลังจากนั้นทุกครั้งที่บันทึกหรือแก้ไขข้อมูล โปรแกรมจะเขียนไฟล์สำรองให้เองในโฟลเดอร์ย่อย <b>"${AB_SUB}"</b></p>
+    <ul class="small" style="margin:0 0 10px;padding-left:20px"><li><b>สำรองล่าสุด.json</b> — ข้อมูลล่าสุดเสมอ</li><li><b>สำรอง ปปปป-ดด-วว.json</b> — เก็บไว้วันละ 1 ไฟล์ ย้อนดูได้</li></ul>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="abPick">เลือกโฟลเดอร์สำรองอัตโนมัติ</button>
+      <button class="btn secondary" id="abNow">สำรองเดี๋ยวนี้</button>
+      <button class="btn secondary" id="abRestore">กู้คืนจากโฟลเดอร์สำรอง</button>
+      <button class="btn danger" id="abOff">ยกเลิกสำรองอัตโนมัติ</button>
+    </div>
+    <p id="abInfo" class="small" style="margin:10px 0 0"></p>`;
+  c.querySelector('#abPick').onclick=async()=>{
+    try{ const h=await window.showDirectoryPicker({id:'payroll',mode:'readwrite',startIn:'documents'});
+      abDir=h; await abSet('dir',h); await doAutoBackup(true);
+    }catch(e){ if(e.name!=='AbortError') toast('เลือกโฟลเดอร์ไม่สำเร็จ: '+e.message); }
+  };
+  c.querySelector('#abNow').onclick=()=>doAutoBackup(true);
+  c.querySelector('#abRestore').onclick=restoreFromFolder;
+  c.querySelector('#abOff').onclick=async()=>{
+    if(!confirm('ยกเลิกการสำรองอัตโนมัติ? (ไฟล์สำรองที่มีอยู่แล้วยังอยู่ในโฟลเดอร์)')) return;
+    abDir=null; abLast=null; abState='off'; await abSet('dir',null); abRender();
+  };
+  setTimeout(abRender,0);
+  return c;
+}
+document.getElementById('abStatus').onclick=async()=>{
+  if((abState==='need'||abState==='err') && await doAutoBackup(true)) return;
+  activeTab='backup'; render();
+};
+// เริ่มทำงานหลังปลดล็อกแล้วเท่านั้น
+async function abInit(){
+  if(!FS_OK){ abState='na'; abRender(); abReady=true; return; }
+  const h=await abGet('dir');
+  if(!h){ abState='off'; abRender(); abReady=true; return; }
+  abDir=h; abState=(await abPerm(h,false))?'on':'need'; abRender();
+  const empty = !state.employees.length && !state.records.length;
+  if(abState==='on' && empty){
+    // ข้อมูลในเบราว์เซอร์ว่าง (เช่น เพิ่งล้างเพราะลืมรหัส) แต่มีไฟล์สำรอง → เสนอกู้คืน
+    try{ const sub=await h.getDirectoryHandle(AB_SUB);
+      const d=JSON.parse(await (await (await sub.getFileHandle('สำรองล่าสุด.json')).getFile()).text());
+      if((d.employees||[]).length && confirm(`ไม่พบข้อมูลในเบราว์เซอร์ แต่พบไฟล์สำรอง (พนักงาน ${d.employees.length} คน) ต้องการกู้คืนหรือไม่?`)){ applyRestoredState(d); toast('กู้คืนข้อมูลแล้ว'); }
+    }catch(e){}
+    abReady=true; return;   // ไม่สำรองทับไฟล์เดิมด้วยข้อมูลว่าง
+  }
+  abReady=true;
+  if(abState==='on') doAutoBackup(false);
+}
+
 /* ============================= INIT + LOCK ============================= */
 // รหัสผ่านถูกตั้งแยกในแต่ละเครื่อง และเก็บเป็นค่า hash (PBKDF2) ไว้ในเบราว์เซอร์เครื่องนั้นเท่านั้น
 // ไม่มีรหัสอยู่ในไฟล์นี้ ข้อมูลเงินเดือนก็อยู่ในเบราว์เซอร์เครื่องนั้นเหมือนเดิม
@@ -1751,7 +1861,7 @@ function unlock(){
   try{ sessionStorage.setItem(UNLOCK_KEY,'1'); }catch(e){}
   document.body.classList.remove('locked');
   document.getElementById('lockBox').innerHTML='';
-  if(!appStarted){ appStarted = true; render(); }
+  if(!appStarted){ appStarted = true; render(); abInit(); }
   resetIdle();
 }
 function lockNow(){
