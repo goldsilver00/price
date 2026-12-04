@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>โปรแกรมหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1d1f;--mut:#6b6b70;--line:#d9d6d0;--bg:#f4f2ee;--card:#fff;--acc:#b4321e;--ok:#1f7a4d;--warn:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Sarabun,"Leelawadee UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#1d1d1f;color:#fff;padding:10px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0 12px 0 0;font-weight:700}
+nav button{background:none;border:0;color:#bbb;font:inherit;padding:8px 12px;border-radius:6px;cursor:pointer}
+nav button.on{background:#fff;color:#1d1d1f;font-weight:600}
+main{padding:18px 20px;max-width:1500px;margin:auto}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+label{display:block;font-size:13px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;padding:7px 9px;border:1px solid #c9c5bd;border-radius:6px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #e8a090;border-color:var(--acc)}
+.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #c9c5bd;background:#fff;cursor:pointer;white-space:nowrap}
+.btn.p{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.btn.s{padding:4px 9px;font-size:13px}
+.btn:hover{filter:brightness(.95)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:16px;align-items:start}
+@media(max-width:1150px){.split{grid-template-columns:1fr}}
+table.list{width:100%;border-collapse:collapse;font-size:14px}
+table.list th,table.list td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+table.list th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.lines td{padding:4px}
+.lines input,.lines select{padding:5px 6px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;border:0;font-family:inherit}
+.pill.y{background:#dcefe4;color:var(--ok)}.pill.n{background:#fbe8d0;color:var(--warn)}
+.hint{font-size:12.5px;color:var(--mut)}
+.chk{display:flex;gap:14px;flex-wrap:wrap}.chk label{display:flex;gap:5px;align-items:center;color:var(--ink);font-size:14px}
+.chk input{width:auto}
+.preview{background:#888;border-radius:10px;padding:12px;position:sticky;top:10px}
+.pvwrap{width:536px;height:758px;overflow:hidden;background:#fff;margin:auto;box-shadow:0 2px 10px #0004}
+.pvwrap .sheet{transform:scale(.7);transform-origin:0 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat b{display:block;font-size:22px}.stat span{font-size:13px;color:var(--mut)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d1d1f;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:8}
+.modal.on{display:flex}.modal .card{width:min(420px,92vw)}
+#printArea{display:none}
+
+/* ===== แบบฟอร์ม 50 ทวิ (หน่วย mm สำหรับ A4) ===== */
+.sheet{width:194mm;height:280mm;padding:0;font-family:Sarabun,"TH Sarabun New","Leelawadee UI",Tahoma,sans-serif;font-size:9pt;line-height:1.2;color:#000;background:#fff;position:relative;overflow:hidden}
+.sheet .copy{text-align:center;font-size:9pt;height:5mm}
+.sheet .copy b{color:#b4321e}
+.sheet .bx{border:1px solid #000;padding:1.4mm 2.2mm;margin-top:-1px}
+.sheet .r{display:flex;align-items:flex-end;gap:2mm}
+.sheet .f{border-bottom:1px dotted #000;min-height:4.8mm;font-size:10.5pt;padding:0 1mm;flex:1;white-space:nowrap;overflow:hidden}
+.sheet .tid{font-size:10.5pt;letter-spacing:.6px;min-width:44mm;text-align:center;border-bottom:1px dotted #000}
+.sheet .sm{font-size:7pt;color:#222;line-height:1.1}
+.sheet .ttl{text-align:center;font-weight:700;font-size:13pt}
+.sheet .cb{display:inline-block;width:3.6mm;height:3.6mm;border:1px solid #000;text-align:center;line-height:3.4mm;font-size:8.5pt;font-weight:700;vertical-align:middle;margin-right:1mm}
+.sheet table.inc{width:100%;border-collapse:collapse;margin-top:-1px;table-layout:fixed}
+.sheet table.inc td,.sheet table.inc th{border-left:1px solid #000;border-right:1px solid #000;padding:0 1.5mm;height:3.95mm;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.sheet table.inc th{border:1px solid #000;font-weight:400;height:9mm;line-height:1.15}
+.sheet table.inc td.a{text-align:right;font-size:9.5pt}
+.sheet table.inc td.t{font-size:8.6pt}
+.sheet table.inc td.d{text-align:center;font-size:8.8pt}
+.sheet table.inc tr.tot td{border:1px solid #000;height:5.5mm}
+.sheet table.inc tr.last td{border-bottom:1px solid #000;height:2mm}
+.sheet .wrd{border:2px solid #000;font-size:10.5pt;text-align:center;padding:1mm;flex:1}
+.sheet .seal{position:absolute;right:4mm;bottom:3mm;width:24mm;height:17mm;border:1px solid #000;border-radius:50%;font-size:7pt;text-align:center;display:flex;align-items:center;justify-content:center;line-height:1.2}
+.sheet .foot{display:flex;gap:4mm;font-size:7pt;line-height:1.2;margin-top:1.2mm}
+
+@media print{
+  @page{size:A4 portrait;margin:8mm 8mm}
+  body{background:#fff}
+  header,main,.toast,.modal{display:none!important}
+  #printArea{display:block}
+  #printArea .sheet{page-break-after:always;break-after:page}
+  #printArea .sheet:last-child{page-break-after:auto;break-after:auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)</h1>
+  <button id="abStatus" class="btn s" style="margin-left:auto;order:3;background:#333;color:#ddd;border-color:#555">สำรองอัตโนมัติ: …</button>
+  <nav id="nav">
+    <button data-t="issue" class="on">ออกหนังสือรับรอง</button>
+    <button data-t="log">สรุปรายเดือน / สถานะ</button>
+    <button data-t="payers">ผู้มีหน้าที่หักภาษี</button>
+    <button data-t="payees">ผู้ถูกหักภาษี</button>
+    <button data-t="backup">สำรองข้อมูล</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= ออกหนังสือรับรอง ================= -->
+<section class="tab on" id="t-issue">
+ <div class="split">
+  <div>
+   <div class="card">
+    <div class="row" style="justify-content:space-between"><h2 id="formTitle">ออกหนังสือรับรองฉบับใหม่</h2><button class="btn s" id="newDoc">+ เริ่มฉบับใหม่</button></div>
+    <div class="grid g2">
+     <div><label>ผู้มีหน้าที่หักภาษี ณ ที่จ่าย</label><select id="fPayer"></select></div>
+     <div><label>ผู้ถูกหักภาษี ณ ที่จ่าย</label><input id="fPayeeQ" placeholder="ค้นหาด้วยชื่อเรียก เช่น ค่าเช่าร้านทอง, BYD" style="margin-bottom:6px"><div class="row" style="flex-wrap:nowrap"><select id="fPayee"></select><button class="btn s" id="quickPayee" title="เพิ่มผู้ถูกหักใหม่">+ ใหม่</button></div></div>
+    </div>
+    <div id="copyBar" class="row" style="margin-top:10px;display:none;background:#fdf1e6;border:1px solid #f0c9a0;border-radius:8px;padding:8px 12px"><span id="copyTxt" style="flex:1"></span><button class="btn p s" id="copyLast">ใช้ข้อมูลใบล่าสุด (เปลี่ยนแค่วันที่)</button></div>
+    <div class="grid g4" style="margin-top:10px">
+     <div><label>เล่มที่</label><input id="fBook" placeholder="เว้นว่างได้"></div>
+     <div><label>เลขที่</label><input id="fNo" placeholder="เว้นว่างได้"></div>
+     <div><label>ลำดับที่ (ในแบบ ภ.ง.ด.)</label><input id="fSeq" placeholder="เว้นว่างได้"></div>
+     <div><label>วันที่ออกหนังสือรับรอง</label><input type="date" id="fIssue"></div>
+    </div>
+    <div style="margin-top:10px"><label>ในแบบ</label>
+     <div class="chk" id="fPnd"></div>
+    </div>
+   </div>
+
+   <div class="card">
+    <h2>รายการเงินได้ที่จ่าย</h2>
+    <table class="list lines"><thead><tr><th style="width:26%">ประเภทเงินได้</th><th style="width:18%">ระบุ (พิมพ์เองได้)</th><th style="width:15%">วันที่จ่าย</th><th class="n" style="width:14%">จำนวนเงิน</th><th class="n" style="width:8%">% หัก</th><th class="n" style="width:12%">ภาษีที่หัก</th><th></th></tr></thead>
+    <tbody id="lineBody"></tbody></table>
+    <div class="row" style="margin-top:8px;justify-content:space-between">
+     <button class="btn s" id="addLine">+ เพิ่มรายการ</button>
+     <div><b>รวมจ่าย</b> <span id="sumAmt">0.00</span> &nbsp; <b>ภาษี</b> <span id="sumTax">0.00</span></div>
+    </div>
+    <div class="row" style="margin-top:8px"><span class="hint">ระบุเร็ว (ใส่ในรายการข้อ 6 / อื่น ๆ):</span><span id="chips" class="row" style="gap:6px"></span><button class="btn s" id="chipCfgBtn" title="ตั้งค่าปุ่มระบุเร็ว" style="border-style:dashed">⚙ ตั้งค่าปุ่ม</button></div>
+    <div id="chipCfg" style="display:none;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:12px;background:#faf9f6">
+     <div class="row" style="justify-content:space-between"><b>ตั้งค่าปุ่มระบุเร็ว</b><button class="btn s" id="chipDone">เสร็จ</button></div>
+     <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="chipNew" placeholder="พิมพ์ชื่อปุ่มใหม่ เช่น ค่าเช่าโกดัง" style="max-width:320px"><button class="btn p s" id="chipAdd">+ เพิ่มปุ่ม</button></div>
+     <div class="hint" style="margin-top:8px">ปุ่มปัจจุบัน — กด ✕ เพื่อลบ, ◀ ▶ เพื่อเลื่อนลำดับ</div><div id="chipList" class="row" style="gap:6px;margin-top:4px"></div>
+     <div id="chipHistWrap"><div class="hint" style="margin-top:10px">คำที่เคยพิมพ์ใช้แต่ยังไม่มีปุ่ม — กดเพื่อเพิ่มเป็นปุ่ม</div><div id="chipHist" class="row" style="gap:6px;margin-top:4px"></div></div>
+     <div style="margin-top:10px"><button class="btn s" id="chipReset">คืนค่าปุ่มเริ่มต้น</button></div>
+    </div>
+    <div class="hint" id="wordsHint" style="margin-top:6px"></div>
+    <p class="hint">ภาษีคำนวณอัตโนมัติจาก จำนวนเงิน × % (ปัดเศษ 2 ตำแหน่ง) — พิมพ์แก้ช่องภาษีเองได้ ถ้าต้องการกลับไปคำนวณอัตโนมัติให้แก้ % ใหม่</p>
+   </div>
+
+   <div class="card">
+    <h2>ผู้จ่ายเงิน / ข้อมูลอื่น</h2>
+    <div class="chk" id="fPayType">
+     <label><input type="radio" name="pt" value="1" checked> (1) หักภาษี ณ ที่จ่าย</label>
+     <label><input type="radio" name="pt" value="2"> (2) ออกภาษีให้ตลอดไป</label>
+     <label><input type="radio" name="pt" value="3"> (3) ออกภาษีให้ครั้งเดียว</label>
+     <label><input type="radio" name="pt" value="4"> (4) อื่น ๆ</label>
+    </div>
+    <div class="grid g3" style="margin-top:10px">
+     <div><label>อื่น ๆ (ระบุ)</label><input id="fPtOther"></div>
+     <div><label>กองทุนสำรองเลี้ยงชีพ ใบอนุญาตเลขที่</label><input id="fPvdLic"></div>
+     <div><label>จำนวนเงินกองทุนสำรองเลี้ยงชีพ</label><input id="fPvdAmt" inputmode="decimal"></div>
+     <div><label>เงินสมทบประกันสังคม</label><input id="fSsoAmt" inputmode="decimal"></div>
+     <div><label>เลขที่บัญชีนายจ้าง</label><input id="fSsoEmp"></div>
+     <div><label>เลขที่บัตรประกันสังคมผู้ถูกหัก</label><input id="fSsoCard"></div>
+    </div>
+    <div class="grid g2" style="margin-top:10px">
+     <div><label>ชื่อผู้ลงนาม (พิมพ์ใต้ช่องลงชื่อ ถ้าต้องการ)</label><input id="fSigner"></div>
+     <div><label>หมายเหตุภายใน (ไม่พิมพ์)</label><input id="fNote"></div>
+    </div>
+   </div>
+
+   <div class="card">
+    <div class="row" style="justify-content:space-between">
+     <div class="chk"><b style="font-size:14px">ฉบับที่จะพิมพ์:</b>
+      <label><input type="checkbox" class="cp" value="1" checked> ฉบับที่ 1</label>
+      <label><input type="checkbox" class="cp" value="2" checked> ฉบับที่ 2</label>
+      <label><input type="checkbox" class="cp" value="3" checked> ฉบับที่ 3</label>
+      <label><input type="checkbox" class="cp" value="4" checked> ฉบับที่ 4</label>
+     </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+     <button class="btn p" id="saveBtn">บันทึก</button>
+     <button class="btn p" id="savePrintBtn">บันทึก + พิมพ์ฉบับที่เลือก</button>
+     <button class="btn" id="print4Btn">บันทึก + พิมพ์ครบ 4 ฉบับ</button>
+    </div>
+    <p class="hint">ตอนสั่งพิมพ์: เลือกกระดาษ A4, ขนาด (Scale) 100%, ระยะขอบ "ค่าเริ่มต้น" และปิด "ส่วนหัวและส่วนท้าย"</p>
+   </div>
+  </div>
+
+  <div class="preview">
+   <div class="row" style="justify-content:space-between;color:#fff;margin-bottom:8px"><b>ตัวอย่างก่อนพิมพ์</b>
+    <select id="pvCopy" style="width:auto"><option value="1">ฉบับที่ 1</option><option value="2">ฉบับที่ 2</option><option value="3">ฉบับที่ 3</option><option value="4">ฉบับที่ 4</option></select></div>
+   <div class="pvwrap" id="pv"></div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= สรุปรายเดือน ================= -->
+<section class="tab" id="t-log">
+ <div class="card">
+  <div class="row">
+   <div><label>เดือน</label><select id="lMonth" style="width:150px"></select></div>
+   <div><label>ปี (พ.ศ.)</label><select id="lYear" style="width:110px"></select></div>
+   <div><label>ผู้หักภาษี</label><select id="lPayer" style="width:240px"></select></div>
+   <div><label>สถานะ</label><select id="lStatus" style="width:150px"><option value="">ทั้งหมด</option><option value="n">ยังไม่ส่ง</option><option value="y">ส่งแล้ว</option></select></div>
+   <div><label>ค้นหา</label><input id="lSearch" placeholder="ชื่อ / เลขที่" style="width:200px"></div>
+   <div style="align-self:flex-end"><button class="btn" id="csvBtn">ส่งออก CSV (Excel)</button></div>
+  </div>
+ </div>
+ <div class="stats" id="lStats"></div>
+ <div class="card" id="lMonths"></div>
+ <div class="card"><table class="list" id="lTable"></table></div>
+</section>
+
+<!-- ================= ผู้มีหน้าที่หัก / ผู้ถูกหัก ================= -->
+<section class="tab" id="t-payers"></section>
+<section class="tab" id="t-payees"></section>
+
+<!-- ================= สำรองข้อมูล ================= -->
+<section class="tab" id="t-backup">
+ <div class="card" id="abCard">
+  <h2>สำรองข้อมูลอัตโนมัติ</h2>
+  <p>เลือกโฟลเดอร์ในเครื่องหนึ่งครั้ง (แนะนำโฟลเดอร์เดียวกับไฟล์โปรแกรมนี้ หรือโฟลเดอร์ที่ซิงก์กับ Google Drive / OneDrive) หลังจากนั้นทุกครั้งที่บันทึก แก้ไข หรือเปลี่ยนสถานะ โปรแกรมจะเขียนไฟล์สำรองให้เองในโฟลเดอร์ย่อย <b>"สำรองข้อมูล 50ทวิ"</b></p>
+  <ul class="hint" style="margin:0 0 10px;padding-left:20px"><li><b>สำรองล่าสุด.json</b> — ข้อมูลล่าสุดเสมอ</li><li><b>สำรอง ปปปป-ดด-วว.json</b> — เก็บไว้วันละ 1 ไฟล์ ย้อนดูได้</li></ul>
+  <div class="row"><button class="btn p" id="abPick">เลือกโฟลเดอร์สำรองอัตโนมัติ</button><button class="btn" id="abNow">สำรองเดี๋ยวนี้</button><button class="btn" id="abRestore">กู้คืนจากโฟลเดอร์สำรอง</button><button class="btn" id="abOff">ยกเลิกสำรองอัตโนมัติ</button></div>
+  <p id="abInfo" style="margin-bottom:0"></p>
+ </div>
+ <div class="card">
+  <h2>สำรองและกู้คืนด้วยตนเอง</h2>
+  <p>ข้อมูลทั้งหมดถูกเก็บไว้ในเบราว์เซอร์ของเครื่องนี้ (ต้องเปิดไฟล์นี้ด้วยเบราว์เซอร์เดิมทุกครั้ง เช่น Edge หรือ Chrome) ควรกด <b>ดาวน์โหลดไฟล์สำรอง</b> เก็บไว้เป็นระยะ หากล้างประวัติเบราว์เซอร์หรือย้ายเครื่อง ให้ใช้ <b>นำเข้าไฟล์สำรอง</b></p>
+  <div class="row">
+   <button class="btn p" id="bkExport">ดาวน์โหลดไฟล์สำรอง (.json)</button>
+   <label class="btn" style="color:var(--ink);font-size:15px">นำเข้าไฟล์สำรอง<input type="file" id="bkImport" accept=".json,application/json" style="display:none"></label>
+  </div>
+  <p class="hint" id="bkInfo"></p>
+ </div>
+</section>
+</main>
+
+<div class="modal" id="confirmM"><div class="card"><p id="confirmTxt"></p><div class="row" style="justify-content:flex-end"><button class="btn" id="cNo">ยกเลิก</button><button class="btn p" id="cYes">ยืนยัน</button></div></div></div>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+{
+/* ---------- ข้อมูล ---------- */
+const KEY='wht50_data_v1';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let DB;
+function load(){
+  try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
+  window.freshStart=!DB;
+  if(!DB){DB={payers:[{id:uid(),type:'j',name:'บริษัท ชัยทวีกาญจน์ จำกัด',taxId:'0125560012717',address:'เลขที่ 77/780 ห้องเลขที่ M07 - M08 หมู่ที่ 1 ตำบลบ้านใหม่ อำเภอปากเกร็ด จังหวัดนนทบุรี',book:'',signer:''}],
+    payees:[{id:uid(),type:'j',name:'บริษัท สินไทยเจริญก่อสร้าง จำกัด',taxId:'0105528033674',address:'เลขที่ 77 หมู่ที่ 1 ถนนติวานนท์ ตำบลบ้านใหม่ อำเภอปากเกร็ด จังหวัดนนทบุรี',defCat:'6',defSpec:'ค่าเช่า',defRate:5,defPnd:7}],
+    docs:[]};save(true)}
+}
+const SEED1={"payees":[],"docs":[],"chips":[]}; // ข้อมูลตั้งต้นถูกเอาออก เพราะหน้านี้เปิดสาธารณะ — นำเข้าข้อมูลจากไฟล์สำรองแทน
+function mergeSeed(){
+  DB.seedDone=DB.seedDone||[];const done=new Set(DB.seedDone);let ch=0;
+  const payer=DB.payers.find(p=>p.taxId==='0125560012717')||DB.payers[0];
+  for(const s of SEED1.payees){const k='p:'+s.taxId;if(done.has(k))continue;done.add(k);ch++;
+    const ex=DB.payees.find(p=>p.taxId&&p.taxId===s.taxId);
+    if(ex){for(const f in s)if(ex[f]===''||ex[f]==null)ex[f]=s[f]}else DB.payees.push({id:uid(),branch:'',...s})}
+  for(const s of SEED1.docs){const k='d:'+s.taxId+':'+s.issueDate+':'+s.total;if(done.has(k))continue;done.add(k);ch++;
+    const pe=DB.payees.find(p=>p.taxId===s.taxId);if(!pe||!payer)continue;
+    DB.docs.push({id:uid(),created:new Date().toISOString(),payerId:payer.id,payeeId:pe.id,payer:{...payer},payee:{...pe},book:'',no:'',seq:'',pnd:s.pnd,issueDate:s.issueDate,payType:1,ptOther:'',
+      lines:s.lines,pvdLic:'',pvdAmt:'',ssoAmt:'',ssoEmp:'',ssoCard:'',signer:payer.signer||'',note:'นำเข้าจากไฟล์ Excel',sent:s.sent,sentDate:'',total:s.total,tax:s.tax})}
+  if(!done.has('chips1')){done.add('chips1');ch++;const c=chipList();SEED1.chips.forEach(x=>{if(!c.includes(x))c.push(x)})}
+  if(!done.has('alias1')){done.add('alias1');ch++;const A={};DB.payees.forEach(p=>{if(!p.alias&&A[p.taxId])p.alias=A[p.taxId]})}
+  if(!done.has('gf-rate3')){done.add('gf-rate3');ch++;const g=DB.payees.find(p=>p.taxId==='0105550053631');if(g&&(g.defRate===''||g.defRate==null))g.defRate=3}
+  if(ch){DB.seedDone=[...done];save()}
+}
+function save(silent){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}if(window.queueBackup)queueBackup()}
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
+const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const TM=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TMF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const thDate=iso=>{if(!iso)return'';const [y,m,d]=iso.split('-').map(Number);return d+' '+TM[m-1]+' '+(y+543)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtTid=t=>{const d=String(t||'').replace(/\D/g,'');if(d.length!==13)return t||'';return d[0]+' '+d.slice(1,5)+' '+d.slice(5,10)+' '+d.slice(10,12)+' '+d[12]};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+function ask(msg){return new Promise(res=>{$('#confirmTxt').textContent=msg;$('#confirmM').classList.add('on');
+  $('#cYes').onclick=()=>{$('#confirmM').classList.remove('on');res(true)};$('#cNo').onclick=()=>{$('#confirmM').classList.remove('on');res(false)}})}
+
+/* ---------- บาทเป็นตัวอักษร ---------- */
+function bahtText(n){
+  n=r2(Math.abs(n));const D=['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'],P=['','สิบ','ร้อย','พัน','หมื่น','แสน'];
+  const rd=s=>{s=String(Number(s));if(s==='0')return'';let o='',L=s.length;for(let i=0;i<L;i++){const d=+s[i],p=L-i-1;if(!d)continue;
+    if(p===1&&d===1)o+='สิบ';else if(p===1&&d===2)o+='ยี่สิบ';else if(p===0&&d===1&&L>1)o+='เอ็ด';else o+=D[d]+P[p]}return o};
+  const big=s=>{s=String(s);if(s.length<=6)return rd(s);return big(s.slice(0,-6))+'ล้าน'+rd(s.slice(-6))};
+  const [b,s]=n.toFixed(2).split('.');let t='';
+  if(+b>0)t=big(b)+'บาท';
+  if(+s>0)t+=rd(s)+'สตางค์';else t+=(+b>0?'ถ้วน':'ศูนย์บาทถ้วน');
+  return t;
+}
+
+/* ---------- ประเภทเงินได้ ---------- */
+const CATS=[
+ ['1','1. เงินเดือน ค่าจ้าง ฯลฯ 40(1)'],['2','2. ค่าธรรมเนียม ค่านายหน้า 40(2)'],['3','3. ค่าลิขสิทธิ์ 40(3)'],['4a','4(ก) ดอกเบี้ย 40(4)(ก)'],
+ ['b11','4(ข)(1.1) ปันผล อัตรา 30%'],['b12','4(ข)(1.2) ปันผล อัตรา 25%'],['b13','4(ข)(1.3) ปันผล อัตรา 20%'],['b14','4(ข)(1.4) ปันผล อัตราอื่น (ระบุ)'],
+ ['b21','4(ข)(2.1) กิจการได้รับยกเว้น'],['b22','4(ข)(2.2) ปันผลได้รับยกเว้น'],['b23','4(ข)(2.3) หักขาดทุนยกมา'],['b24','4(ข)(2.4) equity method'],['b25','4(ข)(2.5) อื่น ๆ (ระบุ)'],
+ ['5','5. ค่าบริการ ค่าขนส่ง ค่าจ้างทำของ ค่าเช่า ฯลฯ (3 เตรส)'],['6','6. อื่น ๆ (ระบุ)']];
+const SPEC={b14:1,b25:1,'6':1};
+// แถวในแบบฟอร์ม: [key, ระดับย่อหน้า, ข้อความ]
+const ROWS=[
+ ['1',0,'1. เงินเดือน ค่าจ้าง เบี้ยเลี้ยง โบนัส ฯลฯ ตามมาตรา 40 (1)'],
+ ['2',0,'2. ค่าธรรมเนียม ค่านายหน้า ฯลฯ ตามมาตรา 40 (2)'],
+ ['3',0,'3. ค่าแห่งลิขสิทธิ์ ฯลฯ ตามมาตรา 40 (3)'],
+ ['4a',0,'4. (ก) ค่าดอกเบี้ย ฯลฯ ตามมาตรา 40 (4) (ก)'],
+ [null,1,'(ข) เงินปันผล เงินส่วนแบ่งของกำไร ฯลฯ ตามมาตรา 40 (4) (ข)'],
+ [null,2,'(1) กรณีผู้ได้รับเงินปันผลได้รับเครดิตภาษี โดยจ่ายจาก'],
+ [null,2,'กำไรสุทธิของกิจการที่ต้องเสียภาษีเงินได้นิติบุคคลในอัตราดังนี้'],
+ ['b11',3,'(1.1) อัตราร้อยละ 30 ของกำไรสุทธิ'],
+ ['b12',3,'(1.2) อัตราร้อยละ 25 ของกำไรสุทธิ'],
+ ['b13',3,'(1.3) อัตราร้อยละ 20 ของกำไรสุทธิ'],
+ ['b14',3,'(1.4) อัตราอื่น ๆ (ระบุ) {S} ของกำไรสุทธิ'],
+ [null,2,'(2) กรณีผู้ได้รับเงินปันผลไม่ได้รับเครดิตภาษี เนื่องจากจ่ายจาก'],
+ ['b21',3,'(2.1) กำไรสุทธิของกิจการที่ได้รับยกเว้นภาษีเงินได้นิติบุคคล'],
+ [null,3,'(2.2) เงินปันผลหรือเงินส่วนแบ่งของกำไรที่ได้รับยกเว้นไม่ต้องนำมารวม'],
+ ['b22',4,'คำนวณเป็นรายได้เพื่อเสียภาษีเงินได้นิติบุคคล'],
+ [null,3,'(2.3) กำไรสุทธิส่วนที่ได้หักผลขาดทุนสุทธิยกมาไม่เกิน 5 ปี'],
+ ['b23',4,'ก่อนรอบระยะเวลาบัญชีปัจจุบัน'],
+ ['b24',3,'(2.4) กำไรที่รับรู้ทางบัญชีโดยวิธีส่วนได้เสีย (equity method)'],
+ ['b25',3,'(2.5) อื่น ๆ (ระบุ) {S}'],
+ [null,0,'5. การจ่ายเงินได้ที่ต้องหักภาษี ณ ที่จ่าย ตามคำสั่งกรมสรรพากรที่ออกตาม'],
+ [null,1,'มาตรา 3 เตรส เช่น รางวัล ส่วนลดหรือประโยชน์ใด ๆ เนื่องจากการส่งเสริมการขาย'],
+ [null,1,'รางวัลในการประกวด การแข่งขัน การชิงโชค ค่าแสดงของนักแสดงสาธารณะ'],
+ ['5',1,'ค่าบริการ ค่าขนส่ง ค่าจ้างทำของ ค่าจ้างโฆษณา ค่าเช่า ค่าเบี้ยประกันวินาศภัย ฯลฯ'],
+ ['6',0,'6. อื่น ๆ (ระบุ) {S}'],
+];
+const PND=['ภ.ง.ด.1ก','ภ.ง.ด.1ก พิเศษ','ภ.ง.ด.2','ภ.ง.ด.2ก','ภ.ง.ด.3','ภ.ง.ด.3ก','ภ.ง.ด.53'];
+const COPYTXT=['','( สำหรับผู้ถูกหักภาษี ณ ที่จ่าย ใช้แนบพร้อมกับแบบแสดงรายการภาษี )','( สำหรับผู้ถูกหักภาษี ณ ที่จ่าย เก็บไว้เป็นหลักฐาน )','( สำหรับผู้หักภาษี ณ ที่จ่าย ใช้แนบพร้อมกับแบบแสดงรายการภาษี )','( สำหรับผู้หักภาษี ณ ที่จ่าย เก็บไว้เป็นหลักฐาน )'];
+
+/* ---------- แบบฟอร์มพิมพ์ ---------- */
+function totals(doc){let a=0,t=0;for(const l of doc.lines){a+=num(l.amount);t+=num(l.tax)}return{a:r2(a),t:r2(t)}}
+function party(p,label){
+  const person=p.type==='p', tid=fmtTid(p.taxId);
+  return `<div class="bx">
+   <div class="r"><b style="flex:1">${label} :-</b><span>เลขประจำตัวประชาชน</span><span class="tid">${person?esc(tid):''}</span></div>
+   <div class="r"><span>ชื่อ</span><span class="f">${esc(p.name)}${p.branch?' ('+esc(p.branch)+')':''}</span><span>เลขประจำตัวผู้เสียภาษีอากร</span><span class="tid">${person?'':esc(tid)}</span></div>
+   <div class="sm" style="padding-left:8mm">( ให้ระบุว่าเป็น บุคคล นิติบุคคล บริษัท สมาคม หรือคณะบุคคล )</div>
+   <div class="r"><span>ที่อยู่</span><span class="f">${esc(p.address)}</span></div>
+   <div class="sm" style="padding-left:8mm">( ให้ระบุ เลขที่ ตรอก/ซอย หมู่ที่ ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด )</div>`;
+}
+const cb=on=>`<span class="cb">${on?'✓':''}</span>`;
+function sheet(doc,copy){
+  const P=doc.payer||{},E=doc.payee||{},T=totals(doc);
+  const byCat={};for(const l of doc.lines){if(!num(l.amount)&&!num(l.tax))continue;const c=byCat[l.cat]||(byCat[l.cat]={a:0,t:0,d:[],s:[]});c.a+=num(l.amount);c.t+=num(l.tax);if(l.date&&!c.d.includes(l.date))c.d.push(l.date);if(l.spec&&!c.s.includes(l.spec))c.s.push(l.spec)}
+  const rows=ROWS.map(([k,lv,txt])=>{const c=k&&byCat[k];
+    const t=esc(txt).replace('{S}',`<span style="border-bottom:1px dotted #000;display:inline-block;min-width:22mm;font-size:10.5pt;padding:0 1mm">${c?esc(c.s.join(', ')):''}</span>`);
+    return `<tr><td class="t" style="padding-left:${1.5+lv*4}mm">${t}</td><td class="d">${c?esc(c.d.map(thDate).join(', ')):''}</td><td class="a">${c?fmt(c.a):''}</td><td class="a">${c?fmt(c.t):''}</td></tr>`}).join('');
+  const pt=+doc.payType||1;
+  return `<div class="sheet">
+  <div class="copy"><b>ฉบับที่ ${copy}</b> ${COPYTXT[copy]}</div>
+  <div class="bx" style="display:flex;align-items:center;margin-top:0">
+    <div style="flex:1"><div class="ttl">หนังสือรับรองการหักภาษี ณ ที่จ่าย</div><div style="text-align:center">ตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร</div></div>
+    <div style="width:40mm"><div class="r"><span>เล่มที่</span><span class="f">${esc(doc.book)}</span></div><div class="r"><span>เลขที่</span><span class="f">${esc(doc.no)}</span></div></div>
+  </div>
+  ${party(P,'ผู้มีหน้าที่หักภาษี ณ ที่จ่าย')}</div>
+  ${party(E,'ผู้ถูกหักภาษี ณ ที่จ่าย')}
+   <div class="r" style="margin-top:1.2mm;align-items:flex-start">
+    <div style="width:66mm"><div class="r"><span>ลำดับที่</span><span style="border:1px solid #000;min-width:14mm;text-align:center;font-size:10.5pt;padding:0 1mm">${esc(doc.seq)}</span><span>ในแบบ</span></div>
+     <div class="sm" style="margin-top:.6mm;line-height:1.15">(ให้สามารถอ้างอิงหรือสอบยันกันได้ระหว่างลำดับที่ตาม<br>หนังสือรับรองฯ กับแบบยื่นรายการภาษีหักที่จ่าย)</div></div>
+    <div style="flex:1;display:grid;grid-template-columns:repeat(4,auto);gap:1mm 2mm;font-size:8.6pt">
+     ${['(1) ภ.ง.ด.1ก','(2) ภ.ง.ด.1ก พิเศษ','(3) ภ.ง.ด.2','(4) ภ.ง.ด.2ก','(5) ภ.ง.ด.3','(6) ภ.ง.ด.3ก','(7) ภ.ง.ด.53'].map((x,i)=>`<span>${cb(+doc.pnd===i+1)}${x}</span>`).join('')}
+    </div>
+   </div>
+  </div>
+  <table class="inc">
+   <tr><th style="width:auto">ประเภทเงินได้พึงประเมินที่จ่าย</th><th style="width:24mm">วัน เดือน<br>หรือปีภาษี ที่จ่าย</th><th style="width:26mm">จำนวนเงินที่จ่าย</th><th style="width:24mm">ภาษีที่หัก<br>และนำส่งไว้</th></tr>
+   ${rows}
+   <tr class="last"><td></td><td></td><td></td><td></td></tr>
+   <tr class="tot"><td style="text-align:right;border-left:0;border-bottom:0" colspan="2">รวมเงินที่จ่ายและภาษีที่หักนำส่ง</td><td class="a"><b>${fmt(T.a)}</b></td><td class="a"><b>${fmt(T.t)}</b></td></tr>
+  </table>
+  <div class="r" style="margin-top:1.5mm"><span style="width:52mm">รวมเงินภาษีที่หักนำส่ง (ตัวอักษร)</span><div class="wrd">( ${esc(bahtText(T.t))} )</div></div>
+  <div class="bx" style="margin-top:1.5mm;border-left:0;border-right:0">
+   <div class="r"><span>เงินที่จ่ายเข้า</span>${cb(num(doc.pvdAmt)>0)}<span>กองทุนสำรองเลี้ยงชีพ ใบอนุญาตเลขที่</span><span class="f">${esc(doc.pvdLic)}</span><span>จำนวนเงิน</span><span class="f" style="max-width:30mm;text-align:right">${num(doc.pvdAmt)?fmt(num(doc.pvdAmt)):''}</span><span>บาท</span></div>
+   <div class="r" style="padding-left:18mm">${cb(num(doc.ssoAmt)>0)}<span>กองทุนประกันสังคม จำนวนเงิน</span><span class="f" style="max-width:30mm;text-align:right">${num(doc.ssoAmt)?fmt(num(doc.ssoAmt)):''}</span><span>บาท</span>
+     <span>เลขที่บัญชีนายจ้าง</span><span class="f">${esc(doc.ssoEmp)}</span></div>
+   <div class="r" style="padding-left:18mm"><span>เลขที่บัตรประกันสังคมของผู้ถูกหักภาษี ณ ที่จ่าย</span><span class="f">${esc(doc.ssoCard)}</span></div>
+  </div>
+  <div class="bx" style="display:flex;gap:3mm;position:relative;min-height:30mm;margin-top:1mm">
+   <div style="width:52mm;border-right:1px solid #000;padding-right:2mm">
+    <b>ผู้จ่ายเงิน</b>
+    <div style="margin-top:1mm">${cb(pt===1)}(1) หักภาษี ณ ที่จ่าย</div>
+    <div>${cb(pt===2)}(2) ออกภาษีให้ตลอดไป</div>
+    <div>${cb(pt===3)}(3) ออกภาษีให้ครั้งเดียว</div>
+    <div>${cb(pt===4)}(4) อื่น ๆ (ระบุ) <span style="border-bottom:1px dotted #000">${esc(doc.ptOther)}</span></div>
+   </div>
+   <div style="flex:1;padding-right:30mm">
+    <div style="text-align:center">ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ</div>
+    <div class="r" style="margin-top:5mm"><span>ลงชื่อ</span><span class="f"></span><span>ผู้มีหน้าที่หักภาษี ณ ที่จ่าย</span></div>
+    <div style="text-align:center;min-height:4.5mm;margin-right:30mm">${doc.signer?'( '+esc(doc.signer)+' )':''}</div>
+    <div class="r" style="margin-top:1mm"><span class="f" style="text-align:center;flex:0 0 45mm">${esc(thDate(doc.issueDate))}</span><span>วัน เดือน ปี ที่ออกหนังสือรับรองฯ</span></div>
+   </div>
+   <div class="seal">ประทับตรา<br>นิติบุคคล<br>(ถ้ามี)</div>
+  </div>
+  <div class="foot">
+   <div style="width:72mm"><b>คำเตือน</b> ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร</div>
+   <div style="flex:1"><b>หมายเหตุ</b> เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)* หมายถึง 1. กรณีบุคคลธรรมดาไทย ให้ใช้เลขประจำตัวประชาชนของกรมการปกครอง 2. กรณีนิติบุคคล ให้ใช้เลขทะเบียนนิติบุคคลของกรมพัฒนาธุรกิจการค้า 3. กรณีอื่น ๆ นอกเหนือจาก 1. และ 2. ให้ใช้เลขประจำตัวผู้เสียภาษีอากร (13 หลัก) ของกรมสรรพากร</div>
+  </div>
+ </div>`;
+}
+function printDoc(doc,copies){
+  if(!copies.length){toast('ยังไม่ได้เลือกฉบับที่จะพิมพ์');return}
+  $('#printArea').innerHTML=copies.map(c=>sheet(doc,c)).join('');
+  setTimeout(()=>{window.print()},150);
+}
+
+/* ---------- ฟอร์มออกหนังสือ ---------- */
+let cur=null; // doc กำลังแก้
+function blankDoc(){
+  const p=DB.payers[0];return{id:null,payerId:p?.id||'',payeeId:'',book:'',no:'',seq:'',pnd:7,issueDate:today(),payType:1,ptOther:'',
+   lines:[{cat:'5',spec:'',date:today(),amount:'',rate:3,tax:'',manual:false}],pvdLic:'',pvdAmt:'',ssoAmt:'',ssoEmp:'',ssoCard:'',signer:p?.signer||'',note:'',sent:false,sentDate:''};
+}
+function nextNo(payerId,issue){
+  const y=(issue||today()).slice(0,4);const ns=DB.docs.filter(d=>d.payerId===payerId&&(d.issueDate||'').slice(0,4)===y).map(d=>parseInt(d.no)).filter(n=>!isNaN(n));
+  return String(ns.length?Math.max(...ns)+1:1);
+}
+function nextSeq(payerId,issue,pnd){
+  const ym=(issue||today()).slice(0,7);const ns=DB.docs.filter(d=>d.payerId===payerId&&(d.issueDate||'').slice(0,7)===ym&&+d.pnd===+pnd&&d.id!==cur?.id).map(d=>parseInt(d.seq)).filter(n=>!isNaN(n));
+  return String(ns.length?Math.max(...ns)+1:1);
+}
+const plabel=p=>p.alias?p.alias+'  —  '+p.name:p.name;
+const aliasOf=d=>(DB.payees.find(p=>p.id===d.payeeId)||d.payee||{}).alias||'';
+function fillSelects(){
+  const q=($('#fPayeeQ')?.value||'').trim().toLowerCase();
+  const o=(arr,sel,ph)=>(ph?`<option value="">${ph}</option>`:'')+arr.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${esc(plabel(p))}</option>`).join('');
+  $('#fPayer').innerHTML=o(DB.payers,cur.payerId,DB.payers.length?'':'— ยังไม่มีข้อมูล —');
+  const pl=[...DB.payees].filter(p=>!q||(p.alias+' '+p.name+' '+p.taxId).toLowerCase().includes(q)).sort((a,b)=>(a.alias||a.name).localeCompare(b.alias||b.name,'th'));
+  $('#fPayee').innerHTML=o(pl,cur.payeeId,q?`— พบ ${pl.length} รายการ —`:'— เลือกผู้ถูกหักภาษี —');
+}
+function loadForm(doc){
+  cur=JSON.parse(JSON.stringify(doc));
+  $('#formTitle').textContent=cur.id?'แก้ไขหนังสือรับรองที่บันทึกแล้ว':'ออกหนังสือรับรองฉบับใหม่';
+  fillSelects();
+  $('#fBook').value=cur.book;$('#fNo').value=cur.no;$('#fSeq').value=cur.seq;$('#fIssue').value=cur.issueDate;
+  $('#fPnd').innerHTML=PND.map((x,i)=>`<label><input type="radio" name="pnd" value="${i+1}" ${+cur.pnd===i+1?'checked':''}> (${i+1}) ${x}</label>`).join('');
+  $$('#fPayType input').forEach(r=>r.checked=+r.value===+cur.payType);
+  for(const k of ['ptOther','pvdLic','pvdAmt','ssoAmt','ssoEmp','ssoCard','signer','note'])$('#f'+k[0].toUpperCase()+k.slice(1)).value=cur[k]||'';
+  renderLines();renderChips();updCopyBtn();refresh();
+}
+function renderLines(){
+  $('#lineBody').innerHTML=cur.lines.map((l,i)=>`<tr data-i="${i}">
+   <td><select data-k="cat">${CATS.map(([v,t])=>`<option value="${v}" ${v===l.cat?'selected':''}>${t}</option>`).join('')}</select></td>
+   <td><input data-k="spec" list="specs" value="${esc(l.spec)}" placeholder="${SPEC[l.cat]?'พิมพ์หรือเลือก':'—'}" ${SPEC[l.cat]?'':'disabled'}></td>
+   <td><input type="date" data-k="date" value="${esc(l.date)}"></td>
+   <td><input data-k="amount" value="${esc(l.amount)}" inputmode="decimal" style="text-align:right"></td>
+   <td><input data-k="rate" value="${esc(l.rate)}" list="rates" inputmode="decimal" style="text-align:right"></td>
+   <td><input data-k="tax" value="${esc(l.tax)}" inputmode="decimal" style="text-align:right"></td>
+   <td><button class="btn s" data-del="${i}" title="ลบรายการ">✕</button></td></tr>`).join('')+'<datalist id="rates"><option>1</option><option>1.5</option><option>2</option><option>3</option><option>5</option><option>10</option><option>15</option></datalist><datalist id="specs">'+allSpecs().map(x=>`<option value="${esc(x)}">`).join('')+'</datalist>';
+}
+function readForm(){
+  cur.payerId=$('#fPayer').value;cur.payeeId=$('#fPayee').value;cur.book=$('#fBook').value.trim();cur.no=$('#fNo').value.trim();cur.seq=$('#fSeq').value.trim();cur.issueDate=$('#fIssue').value;
+  cur.pnd=+($('input[name=pnd]:checked')?.value||7);cur.payType=+($('input[name=pt]:checked')?.value||1);
+  for(const k of ['ptOther','pvdLic','pvdAmt','ssoAmt','ssoEmp','ssoCard','signer','note'])cur[k]=$('#f'+k[0].toUpperCase()+k.slice(1)).value.trim();
+}
+function snap(d){return{...d,payer:DB.payers.find(p=>p.id===d.payerId)||d.payer||{},payee:DB.payees.find(p=>p.id===d.payeeId)||d.payee||{}}}
+function refresh(){
+  readForm();const T=totals(cur);$('#sumAmt').textContent=fmt(T.a);$('#sumTax').textContent=fmt(T.t);
+  $('#wordsHint').textContent='ตัวอักษร: '+bahtText(T.t);
+  $('#pv').innerHTML=sheet(snap(cur),+$('#pvCopy').value);
+}
+$('#lineBody').addEventListener('input',e=>{
+  const tr=e.target.closest('tr'),i=+tr.dataset.i,k=e.target.dataset.k,l=cur.lines[i];l[k]=e.target.value;
+  if(k==='tax')l.manual=true;
+  if(k==='amount'||k==='rate'){if(k==='rate')l.manual=false;if(!l.manual){l.tax=num(l.amount)&&num(l.rate)?r2(num(l.amount)*num(l.rate)/100).toFixed(2):'';tr.querySelector('[data-k=tax]').value=l.tax}}
+  if(k==='cat'){const s=tr.querySelector('[data-k=spec]');s.disabled=!SPEC[l.cat];s.placeholder=SPEC[l.cat]?'ระบุ':'—';if(!SPEC[l.cat]){l.spec='';s.value=''}}
+  refresh();
+});
+$('#lineBody').addEventListener('change',e=>{if(e.target.dataset.k==='amount'||e.target.dataset.k==='tax'){const v=num(e.target.value);if(e.target.value!==''){e.target.value=v.toFixed(2);cur.lines[+e.target.closest('tr').dataset.i][e.target.dataset.k]=v.toFixed(2)}}});
+$('#lineBody').addEventListener('click',e=>{const d=e.target.dataset.del;if(d!==undefined){cur.lines.splice(+d,1);if(!cur.lines.length)cur.lines.push({cat:'5',spec:'',date:cur.issueDate,amount:'',rate:3,tax:''});renderLines();refresh()}});
+$('#addLine').onclick=()=>{const last=cur.lines[cur.lines.length-1]||{};cur.lines.push({cat:last.cat||'5',spec:last.spec||'',date:last.date||cur.issueDate,amount:'',rate:last.rate??3,tax:''});renderLines();refresh()};
+$('#t-issue').addEventListener('input',e=>{if(!e.target.closest('#lineBody'))refresh()});
+$('#pvCopy').onchange=refresh;
+$('#fPayer').addEventListener('change',()=>{const p=DB.payers.find(x=>x.id===$('#fPayer').value);if(p&&!cur.id){$('#fSigner').value=p.signer||''}refresh()});
+$('#fPayee').addEventListener('change',()=>{const e=DB.payees.find(x=>x.id===$('#fPayee').value);if(e&&!cur.id){
+  if(e.defPnd){const r=$(`input[name=pnd][value="${e.defPnd}"]`);if(r)r.checked=true}
+  const l=cur.lines[0];if(l&&!num(l.amount)){if(e.defCat)l.cat=e.defCat;if(e.defSpec!=null)l.spec=SPEC[l.cat]?e.defSpec:'';if(e.defRate!=null&&e.defRate!=='')l.rate=e.defRate;renderLines()}}
+  updCopyBtn();refresh()});
+$('#fPnd').addEventListener('change',refresh);
+
+$('#fPayeeQ').addEventListener('input',()=>{readForm();const before=$('#fPayee').value;fillSelects();
+  const opts=[...$('#fPayee').options].filter(o=>o.value);if(opts.length===1)$('#fPayee').value=opts[0].value;if($('#fPayee').value!==before)$('#fPayee').dispatchEvent(new Event('change'))});
+$('#newDoc').onclick=()=>{$('#fPayeeQ').value='';loadForm(blankDoc())};
+$('#quickPayee').onclick=()=>{showTab('payees');editParty('payees',null)};
+
+function validate(){
+  readForm();
+  if(!cur.payerId)return'กรุณาเลือกผู้มีหน้าที่หักภาษี';
+  if(!cur.payeeId)return'กรุณาเลือกผู้ถูกหักภาษี';
+  if(!cur.issueDate)return'กรุณาระบุวันที่ออกหนังสือรับรอง';
+  if(!cur.lines.some(l=>num(l.amount)>0))return'กรุณากรอกจำนวนเงินอย่างน้อย 1 รายการ';
+  const dup=DB.docs.find(d=>d.id!==cur.id&&d.payerId===cur.payerId&&d.book===cur.book&&d.no===cur.no&&cur.no&&(d.issueDate||'').slice(0,4)===cur.issueDate.slice(0,4));
+  if(dup)return`เลขที่ ${cur.no} (เล่ม ${cur.book||'-'}) ถูกใช้ไปแล้วกับ ${dup.payee?.name||''}`;
+  return'';
+}
+function saveDoc(){
+  const err=validate();if(err){toast(err);return null}
+  const d=snap(cur);d.lines=d.lines.filter(l=>num(l.amount)||num(l.tax));
+  const T=totals(d);d.total=T.a;d.tax=T.t;
+  if(!d.id){d.id=uid();d.created=new Date().toISOString();DB.docs.push(d)}else{const i=DB.docs.findIndex(x=>x.id===d.id);DB.docs[i]=d}
+  const p=DB.payers.find(x=>x.id===d.payerId);if(p&&d.signer)p.signer=d.signer;
+  save();renderLog();renderChips();toast('บันทึกแล้ว'+(d.no?' — เลขที่ '+d.no:''));
+  cur=JSON.parse(JSON.stringify(d));$('#formTitle').textContent='แก้ไขหนังสือรับรองที่บันทึกแล้ว';updCopyBtn();return d;
+}
+$('#saveBtn').onclick=()=>saveDoc();
+$('#savePrintBtn').onclick=()=>{const d=saveDoc();if(d)printDoc(d,$$('.cp:checked').map(c=>+c.value))};
+$('#print4Btn').onclick=()=>{const d=saveDoc();if(d)printDoc(d,[1,2,3,4])};
+
+
+/* ---------- ระบุเร็ว / ทำซ้ำจากใบล่าสุด ---------- */
+const PRESET=['ค่าเช่า','ค่าบริการ','ค่าขนส่ง','ค่าจ้างทำของ','ค่าโฆษณา','ค่าซ่อมแซม','ค่าที่ปรึกษา','ค่านายหน้า','ค่าเช่ารถ','ค่าจ้างเหมา'];
+function chipList(){DB.settings=DB.settings||{};if(!Array.isArray(DB.settings.chips))DB.settings.chips=[...PRESET];return DB.settings.chips}
+function allSpecs(){const s=new Set(chipList());DB.docs.forEach(d=>d.lines.forEach(l=>l.spec&&s.add(l.spec)));DB.payees.forEach(p=>p.defSpec&&s.add(p.defSpec));return[...s]}
+
+function renderChipCfg(){const c=chipList();
+  $('#chipList').innerHTML=c.map((x,i)=>`<span class="row" style="gap:2px;border:1px solid #c9c5bd;border-radius:6px;padding:2px 4px;background:#fff;flex-wrap:nowrap">
+   <button class="btn s" data-mv="${i}" data-d="-1" ${i?'':'disabled'} style="border:0;padding:2px 5px">◀</button><span style="padding:0 4px">${esc(x)}</span>
+   <button class="btn s" data-mv="${i}" data-d="1" ${i<c.length-1?'':'disabled'} style="border:0;padding:2px 5px">▶</button>
+   <button class="btn s" data-rmc="${i}" title="ลบปุ่ม" style="border:0;padding:2px 6px;color:var(--acc)">✕</button></span>`).join('')||'<span class="hint">ไม่มีปุ่ม</span>';
+  const h=allSpecs().filter(x=>!c.includes(x));$('#chipHistWrap').style.display=h.length?'':'none';
+  $('#chipHist').innerHTML=h.map(x=>`<button class="btn s" data-addc="${esc(x)}">+ ${esc(x)}</button>`).join('');
+}
+function chipsChanged(){save();renderChips();renderChipCfg();renderLines()}
+$('#chipCfgBtn').onclick=()=>{const p=$('#chipCfg');p.style.display=p.style.display==='none'?'block':'none';renderChipCfg();if(p.style.display==='block')$('#chipNew').focus()};
+$('#chipDone').onclick=()=>{$('#chipCfg').style.display='none'};
+function addChip(v){v=(v||'').trim();if(!v)return;const c=chipList();if(c.includes(v)){toast('มีปุ่ม "'+v+'" อยู่แล้ว');return}c.push(v);chipsChanged();toast('เพิ่มปุ่ม "'+v+'" แล้ว')}
+$('#chipAdd').onclick=()=>{addChip($('#chipNew').value);$('#chipNew').value='';$('#chipNew').focus()};
+$('#chipNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#chipAdd').click()}});
+$('#chipCfg').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const c=chipList(),d=b.dataset;
+  if(d.mv!=null){const i=+d.mv,j=i+(+d.d);[c[i],c[j]]=[c[j],c[i]];chipsChanged()}
+  if(d.rmc!=null){const x=c[+d.rmc];c.splice(+d.rmc,1);chipsChanged();toast('ลบปุ่ม "'+x+'" แล้ว')}
+  if(d.addc!=null)addChip(d.addc);
+  if(b.id==='chipReset'&&await ask('คืนค่าปุ่มระบุเร็วเป็นชุดเริ่มต้น? ปุ่มที่เพิ่มเองจะหายไป')){DB.settings.chips=[...PRESET];chipsChanged()}
+});
+let lastSpecIdx=null;
+$('#lineBody').addEventListener('focusin',e=>{if(e.target.dataset.k==='spec')lastSpecIdx=+e.target.closest('tr').dataset.i});
+function renderChips(){const c=chipList();$('#chips').innerHTML=(c.length?'':'<span class="hint">(ยังไม่มีปุ่ม)</span>')+c.map(x=>`<button class="btn s" data-chip="${esc(x)}">${esc(x)}</button>`).join('')}
+$('#chips').addEventListener('click',e=>{const v=e.target.dataset.chip;if(v==null)return;
+  let i=lastSpecIdx!=null&&cur.lines[lastSpecIdx]&&SPEC[cur.lines[lastSpecIdx].cat]?lastSpecIdx:cur.lines.findIndex(l=>SPEC[l.cat]);
+  if(i<0){i=cur.lines.length-1;cur.lines[i].cat='6'}
+  cur.lines[i].spec=v;renderLines();refresh();toast('ใส่ "'+v+'" ในรายการที่ '+(i+1))});
+function lastDocOf(payeeId){return DB.docs.filter(d=>d.payeeId===payeeId).sort((a,b)=>(b.issueDate+b.created).localeCompare(a.issueDate+a.created))[0]}
+function updCopyBtn(){const id=$('#fPayee').value,d=!cur.id&&id&&lastDocOf(id);$('#copyBar').style.display=d?'flex':'none';
+  if(d)$('#copyTxt').textContent=`มีใบล่าสุดของรายนี้: ${thDate(d.issueDate)} · ยอด ${fmt(d.total)} · ภาษี ${fmt(d.tax)}`}
+function dupDoc(d){const day=today();const n=JSON.parse(JSON.stringify(d));
+  Object.assign(n,{id:null,created:null,book:'',no:'',seq:'',issueDate:day,sent:false,sentDate:'',note:''});
+  n.lines.forEach(l=>{l.date=day});delete n.payer;delete n.payee;loadForm(n);showTab('issue');toast('คัดลอกข้อมูลแล้ว — ตรวจ/แก้วันที่ แล้วกดบันทึก')}
+$('#copyLast').onclick=()=>{const d=lastDocOf($('#fPayee').value);if(d)dupDoc(d)};
+// เปลี่ยนวันที่ออก → วันที่จ่ายที่เท่ากับวันเดิมเปลี่ยนตาม
+$('#fIssue').addEventListener('focus',e=>{e.target._old=e.target.value});
+$('#fIssue').addEventListener('change',e=>{const o=e.target._old,n=e.target.value;if(o&&n){let ch=0;cur.lines.forEach(l=>{if(l.date===o){l.date=n;ch++}});if(ch)renderLines()}e.target._old=n;refresh()});
+
+/* ---------- ผู้หัก / ผู้ถูกหัก ---------- */
+const PT={payers:'ผู้มีหน้าที่หักภาษี ณ ที่จ่าย',payees:'ผู้ถูกหักภาษี ณ ที่จ่าย'};
+function renderParty(kind){
+  const list=[...DB[kind]].sort((a,b)=>a.name.localeCompare(b.name,'th'));
+  $('#t-'+kind).innerHTML=`<div class="split" style="grid-template-columns:minmax(0,1fr) 440px">
+   <div class="card"><div class="row" style="justify-content:space-between"><h2>${PT[kind]} (${list.length})</h2><input placeholder="ค้นหา" id="ps-${kind}" style="width:220px"></div>
+    <table class="list"><thead><tr><th>ชื่อ</th><th>เลขประจำตัว</th><th>ที่อยู่</th>${kind==='payees'?'<th>ค่าเริ่มต้น</th>':''}<th></th></tr></thead><tbody>
+    ${list.map(p=>`<tr data-s="${esc(((p.alias||'')+p.name+p.taxId).toLowerCase())}"><td>${p.alias?`<span class="pill" style="background:#f3dcd5;color:#8a2a17;cursor:default">${esc(p.alias)}</span><br>`:''}<b>${esc(p.name)}</b><div class="hint">${p.type==='p'?'บุคคลธรรมดา':'นิติบุคคล'}${p.branch?' · '+esc(p.branch):''}</div></td><td style="white-space:nowrap">${esc(fmtTid(p.taxId))}</td><td class="hint">${esc(p.address)}</td>
+     ${kind==='payees'?`<td class="hint">${p.defPnd?esc(PND[p.defPnd-1]):''} ${p.defRate!==''&&p.defRate!=null?esc(p.defRate)+'%':''} ${esc(p.defSpec||'')}</td>`:''}
+     <td style="white-space:nowrap"><button class="btn s" data-ed="${p.id}">แก้ไข</button> <button class="btn s" data-rm="${p.id}">ลบ</button></td></tr>`).join('')||'<tr><td colspan="5" class="hint">ยังไม่มีข้อมูล</td></tr>'}
+    </tbody></table></div>
+   <div class="card" id="pf-${kind}"></div></div>`;
+  const box=$('#t-'+kind);
+  $('#ps-'+kind).oninput=e=>{const q=e.target.value.toLowerCase();box.querySelectorAll('tbody tr[data-s]').forEach(r=>r.style.display=r.dataset.s.includes(q)?'':'none')};
+  box.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>editParty(kind,b.dataset.ed));
+  box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{const p=DB[kind].find(x=>x.id===b.dataset.rm);
+    if(await ask(`ลบ "${p.name}" ออกจากรายชื่อ? (หนังสือรับรองที่ออกไปแล้วยังเก็บข้อมูลเดิมไว้)`)){DB[kind]=DB[kind].filter(x=>x.id!==p.id);save();renderParty(kind);loadForm(cur.id?cur:blankDoc());toast('ลบแล้ว')}});
+  editParty(kind,null);
+}
+function editParty(kind,id){
+  const p=DB[kind].find(x=>x.id===id)||{type:'j',name:'',taxId:'',branch:'',address:'',defPnd:'',defRate:'',defCat:'5',defSpec:'',book:'',signer:''};
+  const f=$('#pf-'+kind);
+  f.innerHTML=`<h2>${id?'แก้ไข':'เพิ่ม'}${PT[kind]}</h2>
+   <div class="grid">
+    <div class="chk"><label><input type="radio" name="ty-${kind}" value="j" ${p.type!=='p'?'checked':''}> นิติบุคคล / บริษัท / ห้างฯ</label><label><input type="radio" name="ty-${kind}" value="p" ${p.type==='p'?'checked':''}> บุคคลธรรมดา</label></div>
+    ${kind==='payees'?`<div><label>ชื่อเรียกง่าย ๆ (ใช้ค้นหาในโปรแกรม ไม่พิมพ์ลงใบ)</label><input id="pal" value="${esc(p.alias||'')}" placeholder="เช่น ค่าเช่าร้านทอง, ค่างวดรถ BYD"></div>`:''}
+    <div><label>ชื่อ (ตามที่พิมพ์บนใบ)</label><input id="pn" value="${esc(p.name)}"></div>
+    <div class="grid g2"><div><label>เลขประจำตัวผู้เสียภาษี / บัตรประชาชน (13 หลัก)</label><input id="pt" value="${esc(p.taxId)}" maxlength="17" inputmode="numeric"></div>
+     <div><label>สาขา (ถ้ามี เช่น สำนักงานใหญ่)</label><input id="pb" value="${esc(p.branch||'')}"></div></div>
+    <div><label>ที่อยู่</label><textarea id="pa" rows="2">${esc(p.address)}</textarea></div>
+    ${kind==='payers'?`<div class="grid"><div><label>ชื่อผู้ลงนาม (ค่าเริ่มต้น)</label><input id="psg" value="${esc(p.signer||'')}"></div></div>`:
+    `<div class="hint">ค่าเริ่มต้นเมื่อเลือกผู้ถูกหักรายนี้ (ไม่บังคับ)</div>
+     <div class="grid g2"><div><label>แบบ ภ.ง.ด.</label><select id="dp"><option value="">—</option>${PND.map((x,i)=>`<option value="${i+1}" ${+p.defPnd===i+1?'selected':''}>(${i+1}) ${x}</option>`).join('')}</select></div>
+      <div><label>% หัก</label><input id="dr" value="${esc(p.defRate??'')}" list="rates"></div>
+      <div><label>ประเภทเงินได้</label><select id="dc">${CATS.map(([v,t])=>`<option value="${v}" ${v===p.defCat?'selected':''}>${t}</option>`).join('')}</select></div>
+      <div><label>ระบุ (ถ้าเป็นข้อ 6 อื่นๆ)</label><input id="ds" value="${esc(p.defSpec||'')}" placeholder="เช่น ค่าเช่า"></div></div>`}
+    <div class="row"><button class="btn p" id="psave">${id?'บันทึกการแก้ไข':'เพิ่ม'}</button>${id?'<button class="btn" id="pcancel">ยกเลิก</button>':''}</div>
+   </div>`;
+  f.querySelector('#psave').onclick=()=>{
+    const v={...p,id:p.id||uid(),type:f.querySelector(`input[name=ty-${kind}]:checked`).value,name:f.querySelector('#pn').value.trim(),alias:(f.querySelector('#pal')?.value||'').trim(),taxId:f.querySelector('#pt').value.replace(/\D/g,''),branch:f.querySelector('#pb').value.trim(),address:f.querySelector('#pa').value.trim()};
+    if(!v.name){toast('กรุณากรอกชื่อ');return}
+    if(v.taxId&&v.taxId.length!==13){toast('เลขประจำตัวต้องมี 13 หลัก');return}
+    if(kind==='payers'){v.signer=f.querySelector('#psg').value.trim()}
+    else{v.defPnd=f.querySelector('#dp').value;v.defRate=f.querySelector('#dr').value;v.defCat=f.querySelector('#dc').value;v.defSpec=f.querySelector('#ds').value.trim()}
+    const i=DB[kind].findIndex(x=>x.id===v.id);if(i>=0)DB[kind][i]=v;else DB[kind].push(v);
+    save();renderParty(kind);
+    if(kind==='payees'&&i<0&&!cur.id){cur.payeeId=v.id;readFormKeepPayee(v.id);showTab('issue');$('#fPayee').dispatchEvent(new Event('change'))}else{fillSelects();refresh()}
+    toast('บันทึกข้อมูลแล้ว');
+  };
+  const c=f.querySelector('#pcancel');if(c)c.onclick=()=>editParty(kind,null);
+  f.scrollIntoView({block:'nearest'});
+}
+function readFormKeepPayee(id){readForm();cur.payeeId=id;fillSelects()}
+
+/* ---------- สรุปรายเดือน ---------- */
+function initLogFilters(){
+  const ys=new Set([new Date().getFullYear()]);DB.docs.forEach(d=>d.issueDate&&ys.add(+d.issueDate.slice(0,4)));
+  const yv=$('#lYear').value||String(new Date().getFullYear());
+  $('#lYear').innerHTML=[...ys].sort((a,b)=>b-a).map(y=>`<option value="${y}" ${String(y)===yv?'selected':''}>${y+543}</option>`).join('');
+  const mv=$('#lMonth').value??'';
+  $('#lMonth').innerHTML='<option value="">ทั้งปี</option>'+TMF.map((m,i)=>`<option value="${String(i+1).padStart(2,'0')}">${m}</option>`).join('');
+  $('#lMonth').value=mv===undefined?String(new Date().getMonth()+1).padStart(2,'0'):mv;
+  const pv=$('#lPayer').value;$('#lPayer').innerHTML='<option value="">ทั้งหมด</option>'+DB.payers.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('#lPayer').value=pv;
+}
+function filtered(){
+  const y=$('#lYear').value,m=$('#lMonth').value,p=$('#lPayer').value,s=$('#lStatus').value,q=$('#lSearch').value.trim().toLowerCase();
+  return DB.docs.filter(d=>(d.issueDate||'').startsWith(y+(m?'-'+m:''))&&(!p||d.payerId===p)&&(!s||(s==='y')===!!d.sent)&&(!q||(aliasOf(d)+' '+d.payee?.name+' '+d.no+' '+d.book).toLowerCase().includes(q)))
+    .sort((a,b)=>(a.issueDate+a.no.padStart(6,'0')).localeCompare(b.issueDate+b.no.padStart(6,'0')));
+}
+function renderLog(){
+  initLogFilters();
+  const L=filtered();const ta=r2(L.reduce((s,d)=>s+d.total,0)),tt=r2(L.reduce((s,d)=>s+d.tax,0)),ns=L.filter(d=>!d.sent).length;
+  $('#lStats').innerHTML=`<div class="stat"><span>จำนวนใบ</span><b>${L.length}</b></div><div class="stat"><span>ยอดเงินที่จ่ายรวม</span><b>${fmt(ta)}</b></div><div class="stat"><span>ภาษีที่หักรวม</span><b>${fmt(tt)}</b></div><div class="stat"><span>ยังไม่ได้ส่งให้ผู้ถูกหัก</span><b style="color:${ns?'var(--warn)':'var(--ok)'}">${ns}</b></div>`;
+  // สรุปทั้งปีรายเดือน
+  const y=$('#lYear').value,p=$('#lPayer').value;
+  const ms=TMF.map((m,i)=>{const k=y+'-'+String(i+1).padStart(2,'0');const D=DB.docs.filter(d=>(d.issueDate||'').startsWith(k)&&(!p||d.payerId===p));
+    return{i,m,c:D.length,a:D.reduce((s,d)=>s+d.total,0),t:D.reduce((s,d)=>s+d.tax,0),n:D.filter(d=>!d.sent).length,p3:D.filter(d=>+d.pnd===5).reduce((s,d)=>s+d.tax,0),p53:D.filter(d=>+d.pnd===7).reduce((s,d)=>s+d.tax,0)}});
+  $('#lMonths').innerHTML=`<h2>ภาพรวมปี ${+y+543} รายเดือน</h2><div style="overflow-x:auto"><table class="list"><thead><tr><th>เดือน</th><th class="n">จำนวนใบ</th><th class="n">ยอดจ่าย</th><th class="n">ภาษีรวม</th><th class="n">ภ.ง.ด.3</th><th class="n">ภ.ง.ด.53</th><th>สถานะส่งเอกสาร</th></tr></thead><tbody>
+   ${ms.filter(r=>r.c).map(r=>`<tr style="cursor:pointer" data-m="${String(r.i+1).padStart(2,'0')}"><td>${r.m}</td><td class="n">${r.c}</td><td class="n">${fmt(r.a)}</td><td class="n">${fmt(r.t)}</td><td class="n">${r.p3?fmt(r.p3):'-'}</td><td class="n">${r.p53?fmt(r.p53):'-'}</td><td>${r.n?`<span class="pill n">ยังไม่ส่ง ${r.n} ใบ</span>`:'<span class="pill y">ส่งครบแล้ว</span>'}</td></tr>`).join('')||'<tr><td colspan="7" class="hint">ยังไม่มีหนังสือรับรองในปีนี้</td></tr>'}
+  </tbody></table></div><p class="hint">คลิกที่เดือนเพื่อดูรายการ</p>`;
+  $$('#lMonths tr[data-m]').forEach(r=>r.onclick=()=>{$('#lMonth').value=r.dataset.m;renderLog()});
+  const mName=$('#lMonth').value?TMF[+$('#lMonth').value-1]+' ':'ทั้งปี ';
+  $('#lTable').innerHTML=`<caption style="text-align:left;font-weight:700;padding-bottom:8px">รายการ ${mName}${+y+543}</caption><thead><tr><th>วันที่</th><th>เล่ม/เลขที่</th><th>ผู้ถูกหักภาษี</th><th>แบบ</th><th>ประเภท</th><th class="n">ยอดจ่าย</th><th class="n">ภาษี</th><th>ส่งเอกสาร</th><th></th></tr></thead><tbody>
+   ${L.map(d=>`<tr><td style="white-space:nowrap">${thDate(d.issueDate)}</td><td>${esc(d.book||'-')}/${esc(d.no||'-')}</td><td>${aliasOf(d)?`<b>${esc(aliasOf(d))}</b><br>`:''}${esc(d.payee?.name)}<div class="hint">${esc(d.payer?.name)}${d.note?' · '+esc(d.note):''}</div></td><td style="white-space:nowrap">${esc(PND[d.pnd-1]||'')}</td>
+    <td class="hint">${esc(d.lines.map(l=>SPEC[l.cat]&&l.spec?l.spec:(CATS.find(c=>c[0]===l.cat)||['',''])[1].replace(/^[\d.()ก-ฮ]+\s/,'')).join(', '))}</td>
+    <td class="n">${fmt(d.total)}</td><td class="n">${fmt(d.tax)}</td>
+    <td><button class="pill ${d.sent?'y':'n'}" data-st="${d.id}">${d.sent?'ส่งแล้ว':'ยังไม่ส่ง'}</button>${d.sent?`<div><input type="date" data-sd="${d.id}" value="${esc(d.sentDate||'')}" style="padding:2px 4px;font-size:12px;width:130px"></div>`:''}</td>
+    <td style="white-space:nowrap"><button class="btn s" data-op="${d.id}">เปิด/แก้ไข</button> <button class="btn s" data-cp="${d.id}">ทำซ้ำ</button> <button class="btn s" data-pr="${d.id}">พิมพ์ 4 ฉบับ</button> <button class="btn s" data-dl="${d.id}">ลบ</button></td></tr>`).join('')||'<tr><td colspan="9" class="hint">ไม่มีรายการตามเงื่อนไข</td></tr>'}
+   ${L.length?`<tr><td colspan="5" style="text-align:right"><b>รวม</b></td><td class="n"><b>${fmt(ta)}</b></td><td class="n"><b>${fmt(tt)}</b></td><td colspan="2"></td></tr>`:''}</tbody>`;
+}
+$('#lTable').addEventListener('click',async e=>{const t=e.target,ds=t.dataset;const d=DB.docs.find(x=>x.id===(ds.st||ds.op||ds.pr||ds.dl||ds.cp));if(!d)return;
+  if(ds.cp){dupDoc(d);return}
+  if(ds.st){d.sent=!d.sent;d.sentDate=d.sent?today():'';save();renderLog();toast(d.sent?'บันทึกว่าส่งเอกสารแล้ว':'เปลี่ยนเป็นยังไม่ส่ง')}
+  if(ds.op){loadForm(d);showTab('issue')}
+  if(ds.pr)printDoc(d,[1,2,3,4]);
+  if(ds.dl&&await ask(`ลบหนังสือรับรองเลขที่ ${d.no} ของ ${d.payee?.name}? ลบแล้วกู้คืนไม่ได้ (ยกเว้นจากไฟล์สำรอง)`)){DB.docs=DB.docs.filter(x=>x.id!==d.id);save();renderLog();if(cur.id===d.id)loadForm(blankDoc());toast('ลบแล้ว')}
+});
+$('#lTable').addEventListener('change',e=>{const id=e.target.dataset.sd;if(id){const d=DB.docs.find(x=>x.id===id);d.sentDate=e.target.value;save()}});
+['#lMonth','#lYear','#lPayer','#lStatus'].forEach(s=>$(s).addEventListener('change',renderLog));
+$('#lSearch').addEventListener('input',renderLog);
+
+function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+$('#csvBtn').onclick=()=>{const L=filtered();const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['วันที่ออก','เล่มที่','เลขที่','ลำดับที่','แบบ','ผู้หักภาษี','ผู้ถูกหักภาษี','เลขประจำตัวผู้ถูกหัก','ที่อยู่ผู้ถูกหัก','ประเภทเงินได้','วันที่จ่าย','ยอดจ่าย','ภาษีที่หัก','สถานะส่ง','วันที่ส่ง','หมายเหตุ']];
+  L.forEach(d=>rows.push([thDate(d.issueDate),d.book,d.no,d.seq,PND[d.pnd-1],d.payer?.name,d.payee?.name,"'"+(d.payee?.taxId||''),d.payee?.address,d.lines.map(l=>(CATS.find(c=>c[0]===l.cat)||[])[1]+(l.spec?' '+l.spec:'')+' '+l.rate+'%').join(' | '),d.lines.map(l=>thDate(l.date)).join(' | '),d.total.toFixed(2),d.tax.toFixed(2),d.sent?'ส่งแล้ว':'ยังไม่ส่ง',thDate(d.sentDate),d.note]));
+  download(`สรุปหัก ณ ที่จ่าย ${$('#lMonth').value?TMF[+$('#lMonth').value-1]:'ทั้งปี'} ${+$('#lYear').value+543}.csv`,'﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8')};
+
+/* ---------- สำรองข้อมูล ---------- */
+function bkInfo(){$('#bkInfo').textContent=`ข้อมูลปัจจุบัน: ผู้หักภาษี ${DB.payers.length} ราย · ผู้ถูกหักภาษี ${DB.payees.length} ราย · หนังสือรับรอง ${DB.docs.length} ฉบับ`}
+$('#bkExport').onclick=()=>{download(`สำรองข้อมูล 50ทวิ ${today()}.json`,JSON.stringify(DB,null,1),'application/json');toast('ดาวน์โหลดไฟล์สำรองแล้ว')};
+$('#bkImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.docs)||!Array.isArray(d.payers))throw 0;
+  if(await ask(`นำเข้าไฟล์ "${f.name}" (${d.docs.length} ฉบับ)? ข้อมูลปัจจุบันในเครื่องนี้จะถูกแทนที่`)){DB=d;save();boot();toast('นำเข้าข้อมูลแล้ว')}}catch(x){toast('ไฟล์ไม่ถูกต้อง')}e.target.value=''};
+
+/* ---------- แท็บ ---------- */
+function showTab(t){$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));
+  if(t==='log')renderLog();if(t==='backup')bkInfo();window.scrollTo(0,0)}
+$('#nav').onclick=e=>{const t=e.target.dataset.t;if(t)showTab(t)};
+window.addEventListener('afterprint',()=>{$('#printArea').innerHTML=''});
+
+
+/* ---------- สำรองอัตโนมัติ (File System Access API) ---------- */
+const FS_OK='showDirectoryPicker' in window;
+let abDir=null,abState='off',abLast=null,abTimer=null,abErr='';
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('wht50_fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function kvGet(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+async function kvSet(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('kv','readwrite');v==null?t.objectStore('kv').delete(k):t.objectStore('kv').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
+async function permOK(h,ask){if(!h.queryPermission)return true;const o={mode:'readwrite'};if(await h.queryPermission(o)==='granted')return true;return ask?(await h.requestPermission(o))==='granted':false}
+function abRender(){
+  const b=$('#abStatus'),t={on:'✓ สำรองอัตโนมัติ'+(abLast?' '+abLast.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):''),need:'⚠ กดเพื่อเปิดสำรองอัตโนมัติ',off:'⚠ ยังไม่ได้ตั้งสำรองอัตโนมัติ',err:'⚠ สำรองไม่สำเร็จ',na:'สำรองอัตโนมัติ: ใช้ไม่ได้ในเบราว์เซอร์นี้'}[abState];
+  b.textContent=t;b.style.background=abState==='on'?'#1f4d36':abState==='na'?'#333':'#7a4a00';b.style.color='#fff';
+  const i=$('#abInfo');if(!i)return;
+  i.innerHTML=abState==='na'?'เบราว์เซอร์นี้ไม่รองรับการเขียนไฟล์อัตโนมัติ — กรุณาเปิดโปรแกรมด้วย <b>Microsoft Edge</b> หรือ <b>Google Chrome</b> หรือใช้การสำรองด้วยตนเองด้านล่าง'
+   :abState==='on'?`<span style="color:var(--ok)"><b>เปิดใช้งานอยู่</b></span> · โฟลเดอร์: <b>${esc(abDir?.name)}</b> › สำรองข้อมูล 50ทวิ ${abLast?'· สำรองล่าสุด '+abLast.toLocaleString('th-TH'):''}`
+   :abState==='need'?`ตั้งโฟลเดอร์ <b>${esc(abDir?.name)}</b> ไว้แล้ว แต่เบราว์เซอร์ขออนุญาตใหม่ทุกครั้งที่เปิดโปรแกรม — กดปุ่มสีส้มมุมขวาบน แล้วเลือก "อนุญาต / Allow"`
+   :abState==='err'?'เขียนไฟล์ไม่สำเร็จ: '+esc(abErr)+' — ลองกด "เลือกโฟลเดอร์สำรองอัตโนมัติ" ใหม่':'ยังไม่ได้เลือกโฟลเดอร์';
+  ['#abNow','#abRestore','#abOff'].forEach(x=>$(x).disabled=!abDir);$('#abPick').disabled=!FS_OK;
+}
+async function writeJSON(dir,name,text){const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(text);await w.close()}
+async function doBackup(manual){
+  if(!abDir)return false;
+  try{if(!await permOK(abDir,manual)){abState='need';abRender();return false}
+    const sub=await abDir.getDirectoryHandle('สำรองข้อมูล 50ทวิ',{create:true}),txt=JSON.stringify(DB,null,1);
+    await writeJSON(sub,'สำรองล่าสุด.json',txt);await writeJSON(sub,'สำรอง '+today()+'.json',txt);
+    abLast=new Date();abState='on';abRender();if(manual)toast('สำรองข้อมูลแล้ว');return true}
+  catch(e){abErr=e.message||String(e);abState='err';abRender();return false}
+}
+window.queueBackup=()=>{if(!abDir||abState==='need'||window.freshStart)return;clearTimeout(abTimer);abTimer=setTimeout(()=>doBackup(false),1200)};
+$('#abStatus').onclick=async()=>{if(abState==='need'||abState==='err'){if(await doBackup(true))return}if(abState!=='on'||!abDir){showTab('backup')}};
+$('#abPick').onclick=async()=>{try{const h=await window.showDirectoryPicker({id:'wht50',mode:'readwrite',startIn:'desktop'});abDir=h;await kvSet('dir',h);await doBackup(true)}catch(e){if(e.name!=='AbortError')toast('เลือกโฟลเดอร์ไม่สำเร็จ: '+e.message)}};
+$('#abNow').onclick=()=>doBackup(true);
+$('#abOff').onclick=async()=>{if(await ask('ยกเลิกการสำรองอัตโนมัติ? (ไฟล์สำรองที่มีอยู่แล้วยังอยู่ในโฟลเดอร์)')){abDir=null;abLast=null;abState='off';await kvSet('dir',null);abRender()}};
+$('#abRestore').onclick=async()=>{try{if(!await permOK(abDir,true))return;const sub=await abDir.getDirectoryHandle('สำรองข้อมูล 50ทวิ');const t=await (await (await sub.getFileHandle('สำรองล่าสุด.json')).getFile()).text();const d=JSON.parse(t);
+  if(await ask(`กู้คืนจาก "สำรองล่าสุด.json" (${d.docs.length} ฉบับ, ผู้ถูกหัก ${d.payees.length} ราย)? ข้อมูลในเบราว์เซอร์ตอนนี้จะถูกแทนที่`)){DB=d;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}boot(true);toast('กู้คืนข้อมูลแล้ว')}}
+  catch(e){toast('ไม่พบไฟล์สำรองในโฟลเดอร์นี้')}};
+async function abInit(){
+  if(!FS_OK){abState='na';abRender();window.freshStart=false;return}
+  const h=await kvGet('dir');if(!h){abState='off';abRender();window.freshStart=false;return}
+  abDir=h;abState=(await permOK(h,false))?'on':'need';abRender();
+  if(abState!=='on')window.freshStart=false;
+  // ถ้าข้อมูลในเบราว์เซอร์หาย แต่มีไฟล์สำรอง → เสนอกู้คืน
+  if(abState==='on'&&window.freshStart){try{const sub=await h.getDirectoryHandle('สำรองข้อมูล 50ทวิ');const d=JSON.parse(await (await (await sub.getFileHandle('สำรองล่าสุด.json')).getFile()).text());
+    if(d.docs?.length&&await ask(`ไม่พบข้อมูลในเบราว์เซอร์ แต่พบไฟล์สำรอง (${d.docs.length} ฉบับ) ต้องการกู้คืนหรือไม่?`)){DB=d;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}boot(true);toast('กู้คืนข้อมูลแล้ว')}}catch(e){}window.freshStart=false}
+  else if(abState==='on')doBackup(false);
+}
+function boot(restored){if(!restored)load();mergeSeed();renderParty('payers');renderParty('payees');$('#lMonth').innerHTML='';initLogFilters();$('#lMonth').value=String(new Date().getMonth()+1).padStart(2,'0');renderLog();loadForm(blankDoc());bkInfo()}
+boot();
+abInit();
+}
+</script>
+</body>
+</html>

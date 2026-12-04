@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>โปรแกรมเงินเดือนพนักงาน</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --primary:#2b6cb0; --primary-dark:#1a4971; --bg:#f4f6f9; --card:#ffffff;
+  --border:#dde3ea; --text:#1f2937; --muted:#6b7280; --danger:#dc2626;
+  --success:#15803d; --warn:#b45309; --leave-p:#fde68a; --leave-s:#fecaca; --leave-e:#ddd6fe; --leave-h:#bfdbfe;
+}
+*{box-sizing:border-box;}
+body{margin:0;font-family:'Segoe UI',Tahoma,'Sarabun',sans-serif;background:var(--bg);color:var(--text);}
+header{background:var(--primary-dark);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+header h1{font-size:18px;margin:0;font-weight:600;}
+header .sub{font-size:12px;opacity:.85;}
+nav{display:flex;gap:4px;background:var(--card);padding:6px;border-bottom:1px solid var(--border);flex-wrap:wrap;position:sticky;top:0;z-index:20;}
+nav button{background:none;border:none;padding:9px 16px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--muted);font-weight:600;}
+nav button.active{background:var(--primary);color:#fff;}
+nav button:hover:not(.active){background:#eef2f7;}
+main{max-width:1180px;margin:0 auto;padding:18px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:16px;}
+.card h2{margin:0 0 12px;font-size:16px;color:var(--primary-dark);}
+.row{display:flex;gap:10px;flex-wrap:wrap;}
+.row > *{flex:1;min-width:160px;}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px;font-weight:600;}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;background:#fff;}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary);outline-offset:-1px;}
+button.btn{background:var(--primary);color:#fff;border:none;padding:9px 16px;border-radius:6px;cursor:pointer;font-size:14px;font-weight:600;}
+button.btn:hover{background:var(--primary-dark);}
+button.btn.secondary{background:#fff;color:var(--primary);border:1px solid var(--primary);}
+button.btn.secondary:hover{background:#eef4fb;}
+button.btn.danger{background:#fff;color:var(--danger);border:1px solid var(--danger);}
+button.btn.danger:hover{background:#fdecec;}
+button.btn.sm{padding:5px 10px;font-size:12px;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+table th,table td{padding:8px 9px;border-bottom:1px solid var(--border);text-align:left;}
+table th{background:#f8fafc;color:var(--muted);font-weight:700;font-size:12px;}
+table tr:hover td{background:#f9fbfd;}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;}
+.badge.ok{background:#dcfce7;color:var(--success);}
+.badge.warn{background:#fef3c7;color:var(--warn);}
+.badge.danger{background:#fee2e2;color:var(--danger);}
+tr.branch-gold td:first-child{border-left:4px solid #f5b301;}
+tr.branch-gold{background:#fffaeb;}
+tr.branch-gold:hover td{background:#fef3c7;}
+tr.branch-melt1 td:first-child{border-left:4px solid #2b6cb0;}
+tr.branch-melt1{background:#eef6ff;}
+tr.branch-melt1:hover td{background:#dbeafe;}
+tr.branch-melt2 td:first-child{border-left:4px solid #15803d;}
+tr.branch-melt2{background:#eefdf3;}
+tr.branch-melt2:hover td{background:#dcfce7;}
+tr.branch-none td:first-child{border-left:4px solid #94a3b8;}
+.branch-legend{display:flex;gap:16px;margin:10px 0 6px;font-size:12px;flex-wrap:wrap;color:var(--muted);}
+.branch-legend span{display:flex;align-items:center;gap:5px;}
+.empty{color:var(--muted);font-size:13px;padding:20px;text-align:center;}
+.grid-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px;}
+.cal-day{border:1px solid var(--border);border-radius:6px;padding:6px 4px;text-align:center;cursor:pointer;font-size:12px;min-height:88px;position:relative;background:#fff;}
+.cal-day .num{font-weight:700;font-size:13px;}
+.cal-day .tag{font-size:9.5px;margin-top:2px;display:block;font-weight:700;}
+.cal-day.leave-p{background:var(--leave-p);}
+.cal-day.leave-s{background:var(--leave-s);}
+.cal-day.leave-e{background:var(--leave-e);}
+.cal-day.leave-h{background:var(--leave-h);}
+.cal-day .att{font-size:13px;color:var(--text);display:block;margin-top:2px;font-weight:700;line-height:1.25;}
+.cal-day .att.out{color:var(--muted);font-weight:600;}
+.cal-day .att.late{color:var(--danger);}
+.cal-day .half-toggle{position:absolute;top:3px;right:3px;font-size:9px;width:16px;height:16px;line-height:14px;border-radius:50%;background:#fff;border:1px solid var(--border);color:var(--muted);cursor:pointer;font-weight:700;}
+.cal-day .half-toggle.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.cal-legend{display:flex;gap:14px;margin-top:10px;font-size:12px;flex-wrap:wrap;}
+.cal-legend span{display:flex;align-items:center;gap:5px;}
+.dot{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid var(--border);}
+.summary-box{background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:14px;}
+.summary-box .line{display:flex;justify-content:space-between;padding:5px 0;font-size:13.5px;border-bottom:1px dashed #e2e8f0;}
+.summary-box .line.total{font-weight:800;font-size:16px;border-top:2px solid var(--primary);border-bottom:none;margin-top:6px;padding-top:10px;color:var(--primary-dark);}
+.summary-box .line .neg{color:var(--danger);}
+.summary-box .line .pos{color:var(--success);}
+.tabs-sub{display:flex;gap:6px;margin-bottom:12px;}
+.tabs-sub button{padding:6px 12px;border:1px solid var(--border);background:#fff;border-radius:6px;cursor:pointer;font-size:12.5px;}
+.tabs-sub button.active{background:var(--primary-dark);color:#fff;border-color:var(--primary-dark);}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px 15px;overflow:auto;z-index:100;}
+.modal{background:#fff;border-radius:10px;padding:20px;max-width:640px;width:100%;}
+.modal h3{margin-top:0;}
+.close-x{float:right;cursor:pointer;font-size:20px;color:var(--muted);}
+.hint{font-size:11.5px;color:var(--muted);margin-top:4px;}
+.toast{position:fixed;bottom:20px;right:20px;background:#1f2937;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;z-index:200;box-shadow:0 4px 14px rgba(0,0,0,.2);}
+.filebox{border:2px dashed var(--border);border-radius:10px;padding:26px;text-align:center;background:#fafcff;}
+.filebox.drag{border-color:var(--primary);background:#eef4fb;}
+.small{font-size:12px;color:var(--muted);}
+
+/* ===== ล็อกด้วยรหัสผ่าน ===== */
+body.locked header, body.locked nav, body.locked main, body.locked #modalRoot{display:none !important;}
+#lockScreen{position:fixed;inset:0;background:linear-gradient(160deg,#1a4971,#0f2c45);display:none;align-items:center;justify-content:center;padding:20px;z-index:500;}
+body.locked #lockScreen{display:flex;}
+#lockScreen .box{background:#fff;border-radius:14px;padding:28px 24px;width:100%;max-width:360px;box-shadow:0 12px 40px rgba(0,0,0,.3);}
+#lockScreen h2{margin:0 0 4px;font-size:19px;color:var(--primary-dark);}
+#lockScreen p{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.5;}
+#lockScreen input{margin-bottom:10px;font-size:16px;padding:11px 12px;}
+#lockScreen button.btn{width:100%;padding:11px;font-size:15px;}
+#lockScreen .err{color:var(--danger);font-size:13px;min-height:18px;margin-bottom:6px;}
+#lockScreen .link{background:none;border:none;color:var(--muted);font-size:12px;margin-top:14px;cursor:pointer;text-decoration:underline;width:100%;}
+.hdr-btn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);padding:6px 12px;border-radius:6px;font-size:12.5px;cursor:pointer;margin-left:6px;}
+.hdr-btn:hover{background:rgba(255,255,255,.24);}
+@media print{
+  header,nav,.no-print{display:none !important;}
+  main{max-width:100%;padding:0;}
+  body{background:#fff;}
+}
+</style>
+</head>
+<body class="locked">
+<header>
+  <div>
+    <h1>โปรแกรมเงินเดือนพนักงาน</h1>
+    <div class="sub">กรอกข้อมูลพนักงาน • นำเข้าไฟล์เครื่องสแกนนิ้ว • สรุปเงินเดือนรายเดือน</div>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+    <div class="sub" id="saveStatus"></div>
+    <button class="hdr-btn" id="chgPwBtn">เปลี่ยนรหัส</button>
+    <button class="hdr-btn" id="lockBtn">🔒 ล็อก</button>
+  </div>
+</header>
+<nav id="mainNav" class="no-print"></nav>
+<main id="mainContent"></main>
+<div id="modalRoot"></div>
+<div id="lockScreen"><div class="box" id="lockBox"></div></div>
+
+<script>
+/* ============================= STATE & PERSISTENCE ============================= */
+const STORAGE_KEY = 'payrollApp_v1';
+const THAI_MONTHS = ['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const POSITION_OPTIONS = ['ผู้จัดการ','รองผู้จัดการ','พนักงาน'];
+const BRANCH_OPTIONS = ['ร้านทอง','ร้านหลอม 1','ร้านหลอม 2'];
+
+// Given the monthly shop-wide stats {soldQty, goldWeight1, goldWeight2}, pick out just the
+// figure relevant to this employee's branch (ร้านทอง only cares about soldQty, ร้านหลอม 1/2
+// each only care about their own gold weight).
+function shopStatsForBranch(emp, stats){
+  if(!stats) return {soldQty:0, goldWeight:0};
+  if(emp.branch==='ร้านหลอม 1') return {soldQty:0, goldWeight: stats.goldWeight1||0};
+  if(emp.branch==='ร้านหลอม 2') return {soldQty:0, goldWeight: stats.goldWeight2||0};
+  return {soldQty: stats.soldQty||0, goldWeight:0}; // ร้านทอง, or legacy employees with no branch set
+}
+
+// Maps a branch name to the CSS row-class used to color-code that branch in tables/legends.
+function branchRowClass(branch){
+  if(branch==='ร้านทอง') return 'branch-gold';
+  if(branch==='ร้านหลอม 1') return 'branch-melt1';
+  if(branch==='ร้านหลอม 2') return 'branch-melt2';
+  return 'branch-none';
+}
+
+function uid(){ return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,9); }
+function toBE(y){ return y + 543; }
+function fmtNum(n){ n = Number(n)||0; return n.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtInt(n){ return (Number(n)||0).toLocaleString('th-TH'); }
+
+function defaultState(){
+  return {
+    employees: [], records: [], attendance: {}, drafts: {},
+    settings: {
+      holidayByMonth: {}, // key "YYYY-M" (Gregorian) -> number of monthly holidays (F)
+      socialSecurityRate: 5,   // percent
+      socialSecurityCap: 750,  // baht, max social security deduction per month
+      positions: {
+        'ผู้จัดการ': { factor:0, commissionPerPiece:0, positionPay:0 },
+        'รองผู้จัดการ': { factor:0, commissionPerPiece:0, positionPay:2000 },
+        'พนักงาน':   { factor:0, commissionPerPiece:0, positionPay:0 }
+      },
+      monthlyShopStats: {} // key "YYYY-M" -> {soldQty, goldWeight1, goldWeight2} applied per employee's branch
+    }
+  };
+}
+
+let state = loadState();
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    const merged = Object.assign(defaultState(), parsed);
+    // Deep-merge settings specifically, so new default sub-keys (added in later versions of
+    // this app) always exist even when loading an older saved state that predates them.
+    merged.settings = Object.assign(defaultState().settings, parsed.settings||{});
+    // Deep-merge positions one level further, so a brand-new position (e.g. "รองผู้จัดการ")
+    // added in a later version still shows up with its default pay even for existing saved data.
+    merged.settings.positions = Object.assign(defaultState().settings.positions, (parsed.settings && parsed.settings.positions) || {});
+    return merged;
+  }catch(e){
+    console.error('load error', e);
+    return defaultState();
+  }
+}
+
+let saveTimer = null;
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const el = document.getElementById('saveStatus');
+  if(el){
+    el.textContent = 'บันทึกล่าสุด ' + new Date().toLocaleTimeString('th-TH');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(()=>{ if(el) el.textContent=''; }, 3000);
+  }
+}
+
+function toast(msg){
+  const t = document.createElement('div');
+  t.className='toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2600);
+}
+
+/* ============================= TAB NAVIGATION ============================= */
+const TABS = [
+  {id:'employees', label:'ข้อมูลพนักงาน'},
+  {id:'import', label:'นำเข้าไฟล์สแกนนิ้ว'},
+  {id:'calc', label:'คำนวณเงินเดือน'},
+  {id:'history', label:'ประวัติ/รายงาน'},
+  {id:'settings', label:'ตั้งค่า'},
+  {id:'backup', label:'สำรองข้อมูล'}
+];
+let activeTab = 'employees';
+
+function renderNav(){
+  const nav = document.getElementById('mainNav');
+  nav.innerHTML = '';
+  TABS.forEach(t=>{
+    const b = document.createElement('button');
+    b.textContent = t.label;
+    if(t.id===activeTab) b.className='active';
+    b.onclick = ()=>{ activeTab = t.id; render(); };
+    nav.appendChild(b);
+  });
+}
+
+function render(){
+  renderNav();
+  const main = document.getElementById('mainContent');
+  main.innerHTML = '';
+  if(activeTab==='employees') renderEmployeesTab(main);
+  else if(activeTab==='import') renderImportTab(main);
+  else if(activeTab==='calc') renderCalcTab(main);
+  else if(activeTab==='history') renderHistoryTab(main);
+  else if(activeTab==='settings') renderSettingsTab(main);
+  else if(activeTab==='backup') renderBackupTab(main);
+}
+
+/* ============================= EMPLOYEES TAB ============================= */
+// Column definitions for the employee table, each with a sort accessor + value type (used for
+// clicking a header to sort) plus a render function (used to build that column's <td> content).
+// Keeping header + row generation driven off one list keeps them from drifting out of sync.
+const EMP_COLUMNS = [
+  {key:'fullName', label:'ชื่อ-นามสกุล', type:'string', get:e=>e.fullName||'', render:e=>esc(e.fullName)},
+  {key:'nickname', label:'ชื่อเล่น', type:'string', get:e=>e.nickname||'', render:e=>esc(e.nickname)},
+  {key:'position', label:'ตำแหน่ง', type:'string', get:e=>e.position||'', render:e=>esc(e.position||'-')},
+  {key:'branch', label:'ประจำร้าน', type:'string', get:e=>e.branch||'', render:e=>esc(e.branch||'-')},
+  {key:'probation', label:'ทดลองงาน', type:'string', get:e=>e.passedProbation===false?'0':'1',
+    render:e=> e.passedProbation===false ? '<span class="badge warn">ยังไม่ผ่าน</span>' : '<span class="badge ok">ผ่านแล้ว</span>'},
+  {key:'phone', label:'เบอร์โทร', type:'string', get:e=>e.phone||'', render:e=>esc(e.phone||'-')},
+  {key:'startDate', label:'เริ่มงาน', type:'date', get:e=>e.startDate||'', render:e=> e.startDate? formatThaiDate(e.startDate):'-'},
+  {key:'tenureDays', label:'อายุงาน', type:'number', get:e=>{ const t=calcTenure(e.startDate); return t?t.totalDays:-1; },
+    render:e=> esc(fmtTenure(e.startDate))},
+  {key:'latestSalary', label:'เงินเดือนล่าสุด', type:'number', get:e=>Number(e.latestSalary)||0, render:e=>fmtNum(e.latestSalary)},
+  {key:'active', label:'สถานะ', type:'string', get:e=>e.active===false?'0':'1',
+    render:e=> e.active===false? '<span class="badge danger">ไม่ทำงานแล้ว</span>':'<span class="badge ok">ทำงานอยู่</span>'}
+];
+let empSort = {key:null, dir:1};
+function sortEmployeeList(list){
+  if(!empSort.key) return list;
+  const col = EMP_COLUMNS.find(c=>c.key===empSort.key);
+  if(!col) return list;
+  const collator = new Intl.Collator('th');
+  return list.slice().sort((a,b)=>{
+    const va = col.get(a), vb = col.get(b);
+    let cmp;
+    if(col.type==='number') cmp = va-vb;
+    else if(col.type==='date') cmp = String(va).localeCompare(String(vb)); // ISO yyyy-mm-dd sorts correctly as text
+    else cmp = collator.compare(va, vb);
+    return cmp*empSort.dir;
+  });
+}
+
+function renderEmployeesTab(main){
+  const card = document.createElement('div');
+  card.className='card';
+  card.innerHTML = `<h2>รายชื่อพนักงาน</h2>`;
+  const addBtn = document.createElement('button');
+  addBtn.className='btn'; addBtn.textContent='+ เพิ่มพนักงานใหม่';
+  addBtn.onclick = ()=>openEmployeeModal(null);
+  card.appendChild(addBtn);
+
+  if(state.employees.length===0){
+    const p = document.createElement('div'); p.className='empty'; p.textContent='ยังไม่มีข้อมูลพนักงาน กด "เพิ่มพนักงานใหม่" เพื่อเริ่มต้น';
+    card.appendChild(p);
+  } else {
+    const legend = document.createElement('div'); legend.className='branch-legend';
+    legend.innerHTML = `
+      <span><span class="dot" style="background:#fde68a"></span>ร้านทอง</span>
+      <span><span class="dot" style="background:#93c5fd"></span>ร้านหลอม 1</span>
+      <span><span class="dot" style="background:#86efac"></span>ร้านหลอม 2</span>
+    `;
+    card.appendChild(legend);
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const theadRow = document.createElement('tr');
+    EMP_COLUMNS.forEach(col=>{
+      const th = document.createElement('th');
+      th.style.cursor = 'pointer'; th.style.userSelect = 'none'; th.title = 'คลิกเพื่อเรียงลำดับ';
+      const arrow = empSort.key===col.key ? (empSort.dir===1?' ▲':' ▼') : '';
+      th.textContent = col.label + arrow;
+      th.onclick = ()=>{
+        if(empSort.key===col.key) empSort.dir *= -1; else { empSort.key = col.key; empSort.dir = 1; }
+        render();
+      };
+      theadRow.appendChild(th);
+    });
+    theadRow.appendChild(document.createElement('th'));
+    thead.appendChild(theadRow);
+    table.appendChild(thead);
+    const tb = document.createElement('tbody');
+    sortEmployeeList(state.employees).forEach(e=>{
+      const tr = document.createElement('tr');
+      tr.className = branchRowClass(e.branch);
+      tr.innerHTML = EMP_COLUMNS.map(col=>`<td>${col.render(e)}</td>`).join('') + '<td></td>';
+      const actionsTd = tr.lastElementChild;
+      const editBtn = document.createElement('button'); editBtn.className='btn secondary sm'; editBtn.textContent='แก้ไข';
+      editBtn.onclick = ()=>openEmployeeModal(e.id);
+      const delBtn = document.createElement('button'); delBtn.className='btn danger sm'; delBtn.style.marginLeft='6px'; delBtn.textContent='ลบ';
+      delBtn.onclick = ()=>{
+        if(confirm('ลบพนักงาน "'+e.fullName+'" และประวัติเงินเดือนทั้งหมดของคนนี้?')){
+          state.employees = state.employees.filter(x=>x.id!==e.id);
+          state.records = state.records.filter(x=>x.employeeId!==e.id);
+          saveState(); render();
+        }
+      };
+      actionsTd.appendChild(editBtn); actionsTd.appendChild(delBtn);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    card.appendChild(table);
+  }
+  main.appendChild(card);
+}
+
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function formatThaiDate(iso){
+  if(!iso) return '-';
+  const d = new Date(iso+'T00:00:00');
+  if(isNaN(d)) return iso;
+  return d.getDate()+' '+THAI_MONTHS[d.getMonth()+1]+' '+toBE(d.getFullYear());
+}
+
+// Computes years/months/days of tenure between an ISO start date and a reference date
+// (defaults to today), using calendar-aware subtraction (borrowing days/months as needed)
+// so e.g. starting 15 Mar and today being 10 Jun gives "0 ปี 2 เดือน 26 วัน", not a naive diff.
+function calcTenure(startISO, refDate){
+  if(!startISO) return null;
+  const start = new Date(startISO+'T00:00:00');
+  if(isNaN(start)) return null;
+  const end = refDate || new Date();
+  const totalDays = Math.floor((end - start) / 86400000);
+  if(totalDays < 0) return {years:0, months:0, days:0, totalDays};
+  let years = end.getFullYear() - start.getFullYear();
+  let months = end.getMonth() - start.getMonth();
+  let days = end.getDate() - start.getDate();
+  if(days < 0){
+    months--;
+    days += new Date(end.getFullYear(), end.getMonth(), 0).getDate(); // days in the month before `end`
+  }
+  if(months < 0){ months += 12; years--; }
+  return {years, months, days, totalDays};
+}
+function fmtTenure(startISO){
+  const t = calcTenure(startISO);
+  if(!t) return '-';
+  if(t.totalDays < 0) return 'ยังไม่ถึงวันเริ่มงาน';
+  return t.years+' ปี '+t.months+' เดือน '+t.days+' วัน';
+}
+
+function openEmployeeModal(employeeId){
+  const isEdit = !!employeeId;
+  const emp = isEdit ? state.employees.find(e=>e.id===employeeId) : {
+    id: uid(), fullName:'', nickname:'', address:'', phone:'', idCard:'', startDate:'', latestSalary:0,
+    position: POSITION_OPTIONS[POSITION_OPTIONS.length-1], branch: BRANCH_OPTIONS[0],
+    leaveQuota:{personal:7, sick:30, excess:15}, active:true, note:'',
+    passedProbation:true, hasSocialSecurity:true, hasSavings:true, openingSavings:0
+  };
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `<div class="modal-bg"><div class="modal">
+    <span class="close-x">&times;</span>
+    <h3>${isEdit?'แก้ไขข้อมูลพนักงาน':'เพิ่มพนักงานใหม่'}</h3>
+    <div class="row">
+      <div><label>ชื่อ-นามสกุล *</label><input id="f_fullName" value="${esc(emp.fullName)}"></div>
+      <div><label>ชื่อเล่น * (ใช้จับคู่กับไฟล์สแกนนิ้ว)</label><input id="f_nickname" value="${esc(emp.nickname)}"></div>
+    </div>
+    <div class="row">
+      <div><label>เบอร์โทร</label><input id="f_phone" value="${esc(emp.phone)}"></div>
+      <div><label>เลขบัตรประชาชน</label><input id="f_idCard" value="${esc(emp.idCard)}"></div>
+    </div>
+    <div><label>ที่อยู่</label><textarea id="f_address" rows="2">${esc(emp.address)}</textarea></div>
+    <div class="row">
+      <div><label>เริ่มงานวันที่</label><input type="date" id="f_startDate" value="${esc(emp.startDate)}"></div>
+      <div><label>ตำแหน่ง</label>
+        <select id="f_position">${POSITION_OPTIONS.map(p=>`<option value="${esc(p)}" ${emp.position===p?'selected':''}>${esc(p)}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label>ประจำร้าน</label>
+        <select id="f_branch">${BRANCH_OPTIONS.map(b=>`<option value="${esc(b)}" ${emp.branch===b?'selected':''}>${esc(b)}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="hint">Factor / ค่าคอมต่อชิ้น / ค่าตำแหน่ง จะดึงค่าเริ่มต้นตามตำแหน่งจากแท็บ "ตั้งค่า" โดยอัตโนมัติ (ปรับได้อีกทีตอนคำนวณรายเดือน) — พนักงาน "ร้านทอง" จะได้รับเฉพาะค่าคอมมิชชั่นเท่านั้น ส่วน "ร้านหลอม 1" และ "ร้านหลอม 2" จะได้รับเฉพาะอินเซนทีฟจากน้ำหนักทองของร้านตัวเองเท่านั้น</div>
+    <div class="row" style="margin-top:10px;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input type="checkbox" id="f_passedProbation" style="width:auto;" ${emp.passedProbation!==false?'checked':''}>
+        <label for="f_passedProbation" style="margin:0;">ผ่านการทดลองงานแล้ว</label>
+      </div>
+    </div>
+    <div class="hint">ถ้ายังไม่ติ๊ก (ยังไม่ผ่านการทดลองงาน) พนักงานคนนี้จะ<b>ไม่ได้รับค่าคอมมิชชั่นหรืออินเซนทีฟ</b>ในเดือนนั้นๆ จนกว่าจะติ๊กว่าผ่านแล้ว</div>
+    <hr>
+    <div class="row" style="margin-top:10px;">
+      <div><label>เงินเดือนล่าสุด (บาท)</label><input type="number" id="f_salary" value="${emp.latestSalary}"></div>
+      <div><label>สถานะการทำงาน</label>
+        <select id="f_active"><option value="true" ${emp.active!==false?'selected':''}>ทำงานอยู่</option><option value="false" ${emp.active===false?'selected':''}>ไม่ทำงานแล้ว</option></select>
+      </div>
+    </div>
+    <div class="small" style="margin:8px 0;"><b>ประกันสังคม / เงินออม</b></div>
+    <div class="row">
+      <div style="display:flex;align-items:center;gap:6px;padding-top:18px;">
+        <input type="checkbox" id="f_hasSSO" style="width:auto;" ${emp.hasSocialSecurity!==false?'checked':''}>
+        <label for="f_hasSSO" style="margin:0;">หักประกันสังคม</label>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;padding-top:18px;">
+        <input type="checkbox" id="f_hasSavings" style="width:auto;" ${emp.hasSavings!==false?'checked':''}>
+        <label for="f_hasSavings" style="margin:0;">หักเงินออม</label>
+      </div>
+      <div><label>เงินออมสะสมตั้งต้น (บาท)</label><input type="number" id="f_openingSavings" value="${emp.openingSavings||0}"></div>
+    </div>
+    <div class="hint">ถ้าไม่ติ๊ก จะไม่หักรายการนั้นจากเงินเดือนของพนักงานคนนี้เลย ส่วน "เงินออมสะสมตั้งต้น" ใช้กรอกยอดเงินออมที่มีอยู่ก่อนเริ่มใช้ระบบนี้ ระบบจะนำไปบวกต่อยอดให้อัตโนมัติ</div>
+    <div class="small" style="margin:8px 0;"><b>โควตาวันลา (สะสม เริ่มต้น/ปี)</b></div>
+    <div class="row">
+      <div><label>ลากิจ (วัน)</label><input type="number" id="f_qP" value="${emp.leaveQuota?.personal ?? 7}"></div>
+      <div><label>ลาป่วย (วัน)</label><input type="number" id="f_qS" value="${emp.leaveQuota?.sick ?? 30}"></div>
+      <div><label>ลาเกินกำหนด (วัน)</label><input type="number" id="f_qE" value="${emp.leaveQuota?.excess ?? 15}"></div>
+    </div>
+    <div class="hint">โควตานี้เป็นยอดเริ่มต้นที่ใช้คำนวณ "คงเหลือ" แบบสะสมไปเรื่อยๆ ทุกเดือนที่บันทึก หากต้องการรีเซ็ตรอบปีใหม่ ให้แก้ตัวเลขนี้ (ระบบจะคำนวณประวัติทั้งหมดใหม่)</div>
+    <div><label>หมายเหตุ</label><textarea id="f_note" rows="2">${esc(emp.note||'')}</textarea></div>
+    <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn secondary" id="cancelBtn">ยกเลิก</button>
+      <button class="btn" id="saveBtn">บันทึก</button>
+    </div>
+  </div></div>`;
+
+  root.querySelector('.close-x').onclick = closeModal;
+  root.querySelector('#cancelBtn').onclick = closeModal;
+  root.querySelector('.modal-bg').onclick = (e)=>{ if(e.target.classList.contains('modal-bg')) closeModal(); };
+  root.querySelector('#saveBtn').onclick = ()=>{
+    const fullName = document.getElementById('f_fullName').value.trim();
+    const nickname = document.getElementById('f_nickname').value.trim();
+    if(!fullName || !nickname){ alert('กรุณากรอกชื่อ-นามสกุล และชื่อเล่น'); return; }
+    const newEmp = {
+      id: emp.id, fullName, nickname,
+      address: document.getElementById('f_address').value.trim(),
+      phone: document.getElementById('f_phone').value.trim(),
+      idCard: document.getElementById('f_idCard').value.trim(),
+      startDate: document.getElementById('f_startDate').value,
+      position: document.getElementById('f_position').value,
+      branch: document.getElementById('f_branch').value,
+      latestSalary: Number(document.getElementById('f_salary').value)||0,
+      active: document.getElementById('f_active').value === 'true',
+      passedProbation: document.getElementById('f_passedProbation').checked,
+      hasSocialSecurity: document.getElementById('f_hasSSO').checked,
+      hasSavings: document.getElementById('f_hasSavings').checked,
+      openingSavings: Number(document.getElementById('f_openingSavings').value)||0,
+      leaveQuota: {
+        personal: Number(document.getElementById('f_qP').value)||0,
+        sick: Number(document.getElementById('f_qS').value)||0,
+        excess: Number(document.getElementById('f_qE').value)||0
+      },
+      note: document.getElementById('f_note').value.trim()
+    };
+    const idx = state.employees.findIndex(e=>e.id===emp.id);
+    if(idx>=0) state.employees[idx] = newEmp; else state.employees.push(newEmp);
+    saveState();
+    recalcEmployeeChain(newEmp.id);
+    closeModal();
+    render();
+    toast('บันทึกข้อมูลพนักงานแล้ว');
+  };
+}
+
+function closeModal(){ document.getElementById('modalRoot').innerHTML=''; }
+
+/* ============================= ATTENDANCE IMPORT TAB ============================= */
+const LATE_THRESHOLD_MIN = 8*60 + 35; // 08:30 + 5 min grace => late if strictly after 08:35
+
+function renderImportTab(main){
+  const card = document.createElement('div');
+  card.className='card';
+  card.innerHTML = `<h2>นำเข้าไฟล์เครื่องสแกนลายนิ้วมือ</h2>
+    <p class="small">อัปโหลดไฟล์ส่งออกจากเครื่องสแกนลายนิ้วมือ (.xls/.xlsx) รองรับหลายรูปแบบไฟล์และ <b>เลือกได้พร้อมกันหลายไฟล์ในครั้งเดียว</b>
+    (เช่น มีเครื่องสแกน 2-3 เครื่อง) ระบบจะอ่านเวลาสแกนของพนักงานแต่ละคนอัตโนมัติ รวมข้อมูลของพนักงานคนเดียวกันจากหลายเครื่องเข้าด้วยกัน
+    และคำนวณ "วันมาสาย" โดยถือว่ามาสายหากสแกนเข้าหลัง 08:35 น. (เวลาเข้างานปกติ 08:30 + ผ่อนผัน 5 นาที)</p>`;
+
+  const box = document.createElement('div');
+  box.className='filebox';
+  box.innerHTML = `<div style="font-size:15px;margin-bottom:8px;">📂 ลากไฟล์มาวาง (เลือกได้หลายไฟล์) หรือ</div>
+    <input type="file" id="fileInput" accept=".xls,.xlsx" multiple style="max-width:320px;margin:0 auto;">`;
+  card.appendChild(box);
+  main.appendChild(card);
+
+  const resultCard = document.createElement('div');
+  resultCard.id = 'importResult';
+  main.appendChild(resultCard);
+
+  // render previously imported periods
+  renderImportedList(resultCard);
+
+  const input = box.querySelector('#fileInput');
+  input.addEventListener('change', (e)=>{
+    if(e.target.files && e.target.files.length) handleAttendanceFiles(e.target.files, resultCard);
+  });
+  box.addEventListener('dragover', e=>{ e.preventDefault(); box.classList.add('drag'); });
+  box.addEventListener('dragleave', ()=> box.classList.remove('drag'));
+  box.addEventListener('drop', e=>{
+    e.preventDefault(); box.classList.remove('drag');
+    if(e.dataTransfer.files && e.dataTransfer.files.length) handleAttendanceFiles(e.dataTransfer.files, resultCard);
+  });
+}
+
+function renderImportedList(container){
+  const keys = Object.keys(state.attendance);
+  if(keys.length===0) return;
+  const c = document.createElement('div');
+  c.className='card';
+  c.innerHTML = '<h2>ไฟล์ที่นำเข้าไว้แล้ว</h2>';
+  const table = document.createElement('table');
+  table.innerHTML = '<thead><tr><th>งวด</th><th>จำนวนพนักงานสะสม</th><th>จับคู่กับพนักงานแล้ว</th><th></th></tr></thead>';
+  const tb = document.createElement('tbody');
+  const byPeriod = {};
+  keys.forEach(k=>{
+    const rec = state.attendance[k];
+    const pKey = rec.year+'-'+rec.month;
+    byPeriod[pKey] = byPeriod[pKey] || {year:rec.year, month:rec.month, total:0, matched:0};
+    byPeriod[pKey].total++;
+    if(matchEmployeeByNickname(rec.nickname)) byPeriod[pKey].matched++;
+  });
+  Object.values(byPeriod).forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${THAI_MONTHS[p.month]} ${toBE(p.year)}</td><td>${p.total}</td><td>${p.matched}/${p.total}</td><td></td>`;
+    const del = document.createElement('button'); del.className='btn danger sm'; del.textContent='ลบข้อมูลงวดนี้';
+    del.onclick = ()=>{
+      if(!confirm('ลบข้อมูลสแกนนิ้วของงวด '+THAI_MONTHS[p.month]+' '+toBE(p.year)+' ?')) return;
+      Object.keys(state.attendance).forEach(k=>{
+        if(state.attendance[k].year===p.year && state.attendance[k].month===p.month) delete state.attendance[k];
+      });
+      saveState();
+      document.getElementById('importResult').innerHTML='';
+      renderImportedList(document.getElementById('importResult'));
+      toast('ลบแล้ว');
+    };
+    tr.lastElementChild.appendChild(del);
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb);
+  c.appendChild(table);
+  container.appendChild(c);
+}
+
+function matchEmployeeByNickname(nick){
+  const n = (nick||'').trim().toLowerCase();
+  return state.employees.find(e=>(e.nickname||'').trim().toLowerCase()===n);
+}
+
+/* --- Reading & merging multiple files --- */
+function handleAttendanceFiles(fileList, resultCard){
+  const files = Array.from(fileList);
+  if(files.length===0) return;
+  resultCard.innerHTML = '<p class="small">กำลังอ่านไฟล์ '+files.length+' ไฟล์...</p>';
+  Promise.all(files.map(readAttendanceFile)).then(parsedList=>{
+    resultCard.innerHTML = '';
+    let anyOk = false;
+    parsedList.forEach((parsed, idx)=>{
+      if(!parsed) return; // failed to read/parse, already alerted in readAttendanceFile
+      if(!parsed.employees.length){
+        const errBox = document.createElement('div'); errBox.className='card';
+        errBox.innerHTML = '<p class="small" style="color:var(--danger)">ไฟล์ "'+esc(files[idx].name)+'" ไม่พบข้อมูลพนักงานในรูปแบบที่รองรับ</p>';
+        resultCard.appendChild(errBox);
+        return;
+      }
+      anyOk = true;
+      mergeParsedIntoState(parsed);
+      showImportSummary(resultCard, parsed, files[idx].name);
+    });
+    if(anyOk){
+      saveState();
+      toast('นำเข้าไฟล์สำเร็จ ('+files.length+' ไฟล์)');
+    }
+    renderImportedList(resultCard);
+  });
+}
+
+function readAttendanceFile(file){
+  return new Promise((resolve)=>{
+    const reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type:'array'});
+        let sheetName = wb.SheetNames.find(n=>/attend/i.test(n)) || wb.SheetNames[0];
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:false, defval:null});
+        resolve(parseAttendanceRows(rows));
+      }catch(err){
+        console.error(err);
+        alert('อ่านไฟล์ "'+file.name+'" ไม่สำเร็จ: '+err.message);
+        resolve(null);
+      }
+    };
+    reader.onerror = function(){ alert('อ่านไฟล์ "'+file.name+'" ไม่สำเร็จ'); resolve(null); };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+// Normalizes a cell's text for label matching: strips periods/spaces/colons, lowercases.
+// This lets us recognize labels regardless of exact punctuation across different scanner
+// brands/exports, e.g. "ID :", "User ID:" both normalize in a way we can pattern-match.
+function normLabel(s){ return String(s==null?'':s).toLowerCase().replace(/[.\s:]/g,''); }
+
+function cellToTimes(cell){
+  if(cell==null) return [];
+  return String(cell).split(/\n|,/).map(s=>s.trim()).filter(s=>/^\d{1,2}:\d{2}$/.test(s));
+}
+function timeToMinutes(t){
+  const m = String(t).match(/^(\d{1,2}):(\d{2})$/);
+  if(!m) return null;
+  return Number(m[1])*60+Number(m[2]);
+}
+// Given a list of raw punch times for one day (possibly merged from more than one
+// scanner/machine), derive a check-in, check-out, and whether the check-in counts as late.
+function deriveCheckInOut(times){
+  if(!times || times.length===0) return {checkIn:null, checkOut:null, late:false};
+  let checkIn=null, checkOut=null;
+  if(times.length===1){
+    const mins = timeToMinutes(times[0]);
+    if(mins!=null && mins < 12*60) checkIn = times[0]; else checkOut = times[0];
+  } else {
+    const sorted = times.slice().sort((a,b)=>timeToMinutes(a)-timeToMinutes(b));
+    checkIn = sorted[0];
+    checkOut = sorted[sorted.length-1];
+  }
+  let late = false;
+  if(checkIn){
+    const mins = timeToMinutes(checkIn);
+    if(mins!=null && mins > LATE_THRESHOLD_MIN) late = true;
+  }
+  return {checkIn, checkOut, late};
+}
+
+// Generic attendance-file parser. Different fingerprint scanner brands export different
+// layouts (e.g. "Attend. Logs" with rows ordered [day-header, ID/Name/Dept, punch-times],
+// vs "Employee Attendance Record" with rows ordered [User ID/Name/Department, day-header,
+// punch-times, possibly more overflow punch-time rows]). Rather than hard-coding a fixed
+// row offset per format, this walks the sheet row by row: it first locates the day-header
+// row to build a column->day-number map (reused for the whole sheet, since it's the same
+// every block), then classifies each subsequent row as either a new employee's label row
+// (has a cell that normalizes to "name") or a data row (has any HH:MM punch values), and
+// accumulates punch times per day per employee until the next label row starts a new block.
+function parseAttendanceRows(rows){
+  let year=null, month=null;
+  for(let i=0;i<Math.min(rows.length,6);i++){
+    const r = rows[i];
+    if(!r) continue;
+    for(const cell of r){
+      if(typeof cell === 'string'){
+        const m = cell.match(/(\d{4})-(\d{2})-(\d{2})\s*~\s*(\d{4})-(\d{2})-(\d{2})/);
+        if(m){ year=Number(m[1]); month=Number(m[2]); }
+      }
+    }
+  }
+  if(!year){ const now=new Date(); year=now.getFullYear(); month=now.getMonth()+1; }
+
+  // Pass 1: locate the day-header row (mostly small sequential integers 1..31, no colons).
+  let colToDay = {};
+  for(const r of rows){
+    if(!r) continue;
+    const map = {};
+    let hits = 0;
+    r.forEach((cell, idx)=>{
+      if(cell==null) return;
+      const s = String(cell).trim();
+      if(/^\d{1,2}$/.test(s)){
+        const n = Number(s);
+        if(n>=1 && n<=31){ map[idx]=n; hits++; }
+      }
+    });
+    if(hits>=10){ colToDay = map; break; }
+  }
+
+  // Pass 2: sequential walk, classifying rows and accumulating punches per employee/day.
+  const employees = [];
+  let current = null;
+  function isLabelRow(r){ return r.some(cell => normLabel(cell)==='name'); }
+  function extractAfter(r, matchFn){
+    for(let i=0;i<r.length;i++){
+      if(r[i]!=null && matchFn(normLabel(r[i]))){
+        for(let j=i+1;j<r.length;j++){ if(r[j]!=null && String(r[j]).trim()!==''){ return String(r[j]).trim(); } }
+      }
+    }
+    return null;
+  }
+  function finalizeCurrent(){ if(current){ employees.push(current); current=null; } }
+
+  rows.forEach(r=>{
+    if(!r) return;
+    if(isLabelRow(r)){
+      finalizeCurrent();
+      current = {
+        id: extractAfter(r, n => n==='id' || n==='userid' || n.endsWith('id')),
+        nickname: extractAfter(r, n => n==='name'),
+        dept: extractAfter(r, n => n.startsWith('dept')),
+        dayTimes: {}
+      };
+      return;
+    }
+    const hasTime = r.some(cell => cellToTimes(cell).length>0);
+    if(!hasTime) return; // header row / blank row / metadata row
+    if(!current) return; // stray data before any employee label seen
+    r.forEach((cell, idx)=>{
+      const day = colToDay[idx];
+      if(day==null) return;
+      const times = cellToTimes(cell);
+      if(times.length===0) return;
+      if(!current.dayTimes[day]) current.dayTimes[day] = [];
+      current.dayTimes[day].push(...times);
+    });
+  });
+  finalizeCurrent();
+
+  const dayValues = Object.values(colToDay);
+  const daysInPeriod = dayValues.length ? Math.max(...dayValues) : new Date(year, month, 0).getDate();
+
+  const result = employees.filter(e=>e.nickname).map(e=>{
+    const detail = {};
+    let presentDays=0; const lateDays=[]; const noPunchDays=[];
+    for(let d=1; d<=daysInPeriod; d++){
+      const times = e.dayTimes[d] || [];
+      const {checkIn, checkOut, late} = deriveCheckInOut(times);
+      detail[d] = {times, checkIn, checkOut, late};
+      if(times.length===0) noPunchDays.push(d); else presentDays++;
+      if(late) lateDays.push(d);
+    }
+    return { id:e.id, nickname:e.nickname, dept:e.dept, presentDays, lateDays, noPunchDays, detail };
+  });
+  return {year, month, daysInPeriod, employees: result};
+}
+
+// Merges a newly-parsed file's employees into state.attendance, combining with any existing
+// entry for the same nickname+period (e.g. the same person clocking on two different machines).
+function mergeParsedIntoState(parsed){
+  parsed.employees.forEach(emp=>{
+    const key = emp.nickname.toLowerCase()+'_'+parsed.year+'_'+parsed.month;
+    const incoming = { nickname: emp.nickname, sourceId: emp.id, dept: emp.dept, year: parsed.year, month: parsed.month,
+      presentDays: emp.presentDays, lateDays: emp.lateDays, noPunchDays: emp.noPunchDays, detail: emp.detail };
+    const existing = state.attendance[key];
+    state.attendance[key] = existing ? mergeAttendanceEntries(existing, incoming) : incoming;
+  });
+}
+
+function mergeAttendanceEntries(a, b){
+  const dayNums = [...Object.keys(a.detail||{}), ...Object.keys(b.detail||{})].map(Number);
+  const daysInPeriod = dayNums.length ? Math.max(...dayNums) : 0;
+  const detail = {};
+  let presentDays=0; const lateDays=[]; const noPunchDays=[];
+  for(let d=1; d<=daysInPeriod; d++){
+    const timesA = (a.detail && a.detail[d] && a.detail[d].times) || [];
+    const timesB = (b.detail && b.detail[d] && b.detail[d].times) || [];
+    const times = [...timesA, ...timesB];
+    const {checkIn, checkOut, late} = deriveCheckInOut(times);
+    detail[d] = {times, checkIn, checkOut, late};
+    if(times.length===0) noPunchDays.push(d); else presentDays++;
+    if(late) lateDays.push(d);
+  }
+  return { nickname:a.nickname, sourceId:a.sourceId, dept:a.dept||b.dept, year:a.year, month:a.month,
+    presentDays, lateDays, noPunchDays, detail };
+}
+
+function showImportSummary(container, parsed, fileName){
+  const c = document.createElement('div');
+  c.className='card';
+  c.innerHTML = `<h2>ผลการนำเข้า: ${THAI_MONTHS[parsed.month]} ${toBE(parsed.year)}${fileName? ' — ไฟล์ '+esc(fileName) : ''}</h2>`;
+  const table = document.createElement('table');
+  table.innerHTML = '<thead><tr><th>ชื่อในไฟล์สแกน</th><th>จับคู่พนักงาน</th><th>วันที่มาทำงาน</th><th>มาสาย (วัน)</th><th>ไม่มีข้อมูลสแกน (วัน)</th></tr></thead>';
+  const tb = document.createElement('tbody');
+  parsed.employees.forEach(emp=>{
+    const matched = matchEmployeeByNickname(emp.nickname);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${esc(emp.nickname)}</td>
+      <td>${matched? '<span class="badge ok">'+esc(matched.fullName)+'</span>' : '<span class="badge danger">ไม่พบพนักงาน (ตรวจสอบชื่อเล่น)</span>'}</td>
+      <td>${emp.presentDays} วัน</td>
+      <td>${emp.lateDays.length>0? '<span class="badge warn">'+emp.lateDays.length+' วัน</span>':'0 วัน'}</td>
+      <td>${emp.noPunchDays.length} วัน</td>`;
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb);
+  c.appendChild(table);
+  const hint = document.createElement('p');
+  hint.className = 'hint';
+  hint.textContent = 'หากพนักงานคนใดขึ้น "ไม่พบพนักงาน" ให้ไปตรวจสอบว่าชื่อเล่นในหน้า "ข้อมูลพนักงาน" ตรงกับชื่อในไฟล์สแกนหรือไม่ (ไม่สนตัวพิมพ์เล็ก/ใหญ่)';
+  c.appendChild(hint);
+  container.appendChild(c);
+}
+
+/* ============================= PAYROLL CALCULATION ============================= */
+// Ports the formulas from the original salary workbook (เงินเดือนน้อง.xlsx) exactly.
+function computeMonth(emp, prevBal, input){
+  const G = Number(input.salary)||0;           // เงินเดือน
+  const F = Number(input.monthlyHoliday)||0;    // วันหยุดประจำเดือน
+  const H = Number(input.holidayTaken)||0;      // หยุด(วัน) ที่ใช้จริง
+  const I = F - H;                              // ทำงานวันหยุด
+  const J = (G/26)*2;                           // ค่าแรงสองแรง (ต่อวัน)
+  const K = J*I;                                // ค่าแรงวันหยุด
+  const B = Number(input.soldQty)||0, C = Number(input.commissionRate)||0;
+  let N = C*B;                                  // คอมมิชชั่น (ร้านทอง)
+  const D = Number(input.goldWeight)||0, E = Number(input.factor)||0;
+  let O = D*E;                                  // อินเซนทีฟ (ร้านหลอม)
+  // พนักงานแต่ละคนได้รับค่าตอบแทนตามร้านที่ตัวเองประจำอยู่เท่านั้น: ร้านทอง = คอมมิชชั่นอย่างเดียว,
+  // ร้านหลอม 1/2 = อินเซนทีฟของร้านตัวเองอย่างเดียว (อีกฝั่งจะถูกปัดเป็น 0 เสมอ)
+  if(emp.branch==='ร้านหลอม 1' || emp.branch==='ร้านหลอม 2') N = 0;
+  if(emp.branch==='ร้านทอง') O = 0;
+  // พนักงานที่ยังไม่ผ่านการทดลองงานจะไม่ได้รับทั้งค่าคอมมิชชั่นและอินเซนทีฟเลย ไม่ว่าประจำร้านไหน
+  if(emp.passedProbation===false){ N = 0; O = 0; }
+  const P = Number(input.leavePersonal)||0, Q = Number(input.leaveSick)||0, R = Number(input.leaveExcess)||0;
+  const T = (prevBal.personal!=null?prevBal.personal:emp.leaveQuota.personal) - P; // เหลือลากิจ
+  const U = (prevBal.sick!=null?prevBal.sick:emp.leaveQuota.sick) - Q;             // เหลือลาป่วย
+  const V = (prevBal.excess!=null?prevBal.excess:emp.leaveQuota.excess) - R;       // เหลือลาเกินกำหนด
+  const W = R*(G/26);                           // หักเงินวันลาเกินกำหนด
+  const S = Number(input.lateCount)||0;         // มาสาย (วัน)
+  const X = ((N+O)*0.1)*S;                      // หักวันมาสาย = 10% ของ(คอมมิชชั่น+อินเซนทีฟ) ต่อวันที่มาสาย
+  const ssoRate = (state.settings && state.settings.socialSecurityRate!=null) ? state.settings.socialSecurityRate : 5;
+  const ssoCap = (state.settings && state.settings.socialSecurityCap!=null) ? state.settings.socialSecurityCap : 750;
+  const Z = emp.hasSocialSecurity===false ? 0 : Math.min(G*ssoRate/100, ssoCap); // ประกันสังคม (มีเพดานสูงสุด, ถ้าไม่เข้าประกันสังคมจะเป็น 0)
+  const AA = emp.hasSavings===false ? 0 : G*3/100; // เงินออม 3% (ถ้าไม่ได้ออมจะเป็น 0)
+  const AB = (prevBal.cumulativeSavings||0) + AA; // เงินออมสะสม (เริ่มจากยอดออมตั้งต้นของพนักงาน)
+  const L = Number(input.ot)||0;                // โอที (บาท)
+  const M = Number(input.positionPay)||0;       // ค่าตำแหน่ง
+  const Y = Number(input.damage)||0;            // ค่าเสียหาย
+  const AC = G+K+L+M+N+O-W-Z-AA-Y-X;            // สรุปเงินเดือน (สุทธิ)
+  return {
+    G,F,H,I,J,K,B,C,N,D,E,O,P,Q,R,T,U,V,W,S,X,Z,AA,AB,L,M,Y,AC,
+    netPay:AC, holidayPay:K, commission:N, incentive:O,
+    excessLeaveDeduction:W, lateDeduction:X, socialSecurity:Z, savings:AA,
+    cumulativeSavingsAfter:AB, leaveBalancePersonalAfter:T, leaveBalanceSickAfter:U, leaveBalanceExcessAfter:V
+  };
+}
+
+function recalcEmployeeChain(employeeId){
+  const emp = state.employees.find(e=>e.id===employeeId);
+  if(!emp) return;
+  const recs = state.records.filter(r=>r.employeeId===employeeId)
+    .sort((a,b)=> a.year-b.year || a.month-b.month);
+  let prevBal = { personal:null, sick:null, excess:null, cumulativeSavings: emp.openingSavings||0 };
+  recs.forEach(r=>{
+    r.computed = computeMonth(emp, prevBal, r.input);
+    prevBal = { personal:r.computed.T, sick:r.computed.U, excess:r.computed.V, cumulativeSavings:r.computed.AB };
+  });
+  saveState();
+}
+
+/* ============================= CALCULATE TAB ============================= */
+let calcSel = { employeeId:null, year:new Date().getFullYear(), month:new Date().getMonth()+1 };
+
+function renderCalcTab(main){
+  if(state.employees.length===0){
+    main.innerHTML = '<div class="card"><p class="empty">กรุณาเพิ่มข้อมูลพนักงานก่อนในแท็บ "ข้อมูลพนักงาน"</p></div>';
+    return;
+  }
+  const card = document.createElement('div');
+  card.className='card no-print';
+  card.innerHTML = '<h2>เลือกพนักงานและงวดเดือน</h2>';
+  const row = document.createElement('div'); row.className='row';
+  row.innerHTML = `
+    <div><label>พนักงาน</label><select id="sel_emp"></select></div>
+    <div><label>เดือน</label><select id="sel_month"></select></div>
+    <div><label>ปี (พ.ศ.)</label><select id="sel_year"></select></div>`;
+  card.appendChild(row);
+  main.appendChild(card);
+
+  const selEmp = row.querySelector('#sel_emp');
+  state.employees.forEach(e=>{
+    const o = document.createElement('option'); o.value=e.id; o.textContent=e.fullName+' ('+e.nickname+')';
+    if(e.id===calcSel.employeeId) o.selected=true;
+    selEmp.appendChild(o);
+  });
+  if(!calcSel.employeeId) calcSel.employeeId = state.employees[0].id;
+  selEmp.value = calcSel.employeeId;
+
+  const selMonth = row.querySelector('#sel_month');
+  THAI_MONTHS.forEach((m,i)=>{ if(i===0) return; const o=document.createElement('option'); o.value=i; o.textContent=m; if(i===calcSel.month) o.selected=true; selMonth.appendChild(o); });
+
+  const selYear = row.querySelector('#sel_year');
+  const curBEYear = toBE(new Date().getFullYear());
+  for(let y=curBEYear-2; y<=curBEYear+1; y++){ const o=document.createElement('option'); o.value=y-543; o.textContent=y; if((y-543)===calcSel.year) o.selected=true; selYear.appendChild(o); }
+
+  selEmp.onchange = ()=>{ calcSel.employeeId=selEmp.value; renderCalcBody(main); };
+  selMonth.onchange = ()=>{ calcSel.month=Number(selMonth.value); renderCalcBody(main); };
+  selYear.onchange = ()=>{ calcSel.year=Number(selYear.value); renderCalcBody(main); };
+
+  renderCalcBody(main);
+}
+
+function renderCalcBody(main){
+  let old = document.getElementById('calcBody');
+  if(old) old.remove();
+  const wrap = document.createElement('div'); wrap.id='calcBody';
+  main.appendChild(wrap);
+
+  const emp = state.employees.find(e=>e.id===calcSel.employeeId);
+  if(!emp) return;
+  const draftKey = emp.id+'_'+calcSel.year+'_'+calcSel.month;
+  let rec = state.records.find(r=>r.employeeId===emp.id && r.year===calcSel.year && r.month===calcSel.month);
+  const isNew = !rec;
+  if(isNew){
+    // Reuse an in-progress draft if one exists (so calendar clicks / field edits survive re-renders
+    // and page reloads until the user explicitly saves this month).
+    const posDefaults = (state.settings.positions && state.settings.positions[emp.position]) || {factor:0, commissionPerPiece:0, positionPay:0};
+    const periodKey = calcSel.year+'-'+calcSel.month;
+    const holidayDefault = state.settings.holidayByMonth[periodKey];
+    const shopStatsRaw = (state.settings.monthlyShopStats && state.settings.monthlyShopStats[periodKey]) || null;
+    const branchStats = shopStatsForBranch(emp, shopStatsRaw);
+    rec = state.drafts[draftKey] || {
+      id: uid(), employeeId: emp.id, year: calcSel.year, month: calcSel.month,
+      input: {
+        salary: emp.latestSalary, monthlyHoliday: holidayDefault!=null?holidayDefault:0, holidayTaken:0,
+        soldQty: branchStats.soldQty, commissionRate: posDefaults.commissionPerPiece||0,
+        goldWeight: branchStats.goldWeight, factor: posDefaults.factor||0,
+        leavePersonal:0, leaveSick:0, leaveExcess:0, leaveDates:{p:[],s:[],e:[],h:[]}, halfDays:{p:[],s:[],e:[],h:[]},
+        lateCount:0, ot:0, positionPay: posDefaults.positionPay||0, damage:0, note:''
+      },
+      computed: null
+    };
+    state.drafts[draftKey] = rec;
+  }
+
+  // attendance auto-match for this period
+  const attKey = (emp.nickname||'').toLowerCase()+'_'+rec.year+'_'+rec.month;
+  const att = state.attendance[attKey];
+
+  const daysInMonth = new Date(rec.year, rec.month, 0).getDate();
+
+  const calCard = document.createElement('div'); calCard.className='card no-print';
+  calCard.innerHTML = `<h2>ปฏิทินวันลา — ${THAI_MONTHS[rec.month]} ${toBE(rec.year)}</h2>
+    <p class="small">คลิกที่วันเพื่อกำหนดสถานะ: ปกติ → หยุด → ลาป่วย → ลากิจ → ลาเกินกำหนด → ปกติ (วนซ้ำ) &nbsp;•&nbsp; คลิกวงกลม "½" มุมขวาบนของวันที่ลา เพื่อระบุว่าลาแค่ครึ่งวัน</p>`;
+  const calGrid = document.createElement('div'); calGrid.className='grid-cal';
+  ['อา','จ','อ','พ','พฤ','ศ','ส'].forEach(d=>{ const h=document.createElement('div'); h.style.fontSize='11px'; h.style.fontWeight='700'; h.style.textAlign='center'; h.style.color='#94a3b8'; h.textContent=d; calGrid.appendChild(h); });
+  const firstDow = new Date(rec.year, rec.month-1, 1).getDay();
+  for(let i=0;i<firstDow;i++){ const blank=document.createElement('div'); calGrid.appendChild(blank); }
+
+  if(!rec.input.leaveDates) rec.input.leaveDates = {p:[],s:[],e:[],h:[]};
+  if(!rec.input.leaveDates.h) rec.input.leaveDates.h = [];
+  if(!rec.input.halfDays) rec.input.halfDays = {p:[],s:[],e:[],h:[]};
+  ['p','s','e','h'].forEach(k=>{ if(!rec.input.halfDays[k]) rec.input.halfDays[k] = []; });
+  function dayStatus(d){
+    if(rec.input.leaveDates.p.includes(d)) return 'p';
+    if(rec.input.leaveDates.s.includes(d)) return 's';
+    if(rec.input.leaveDates.e.includes(d)) return 'e';
+    if(rec.input.leaveDates.h.includes(d)) return 'h';
+    return null;
+  }
+  function dayAmount(type, d){ return rec.input.halfDays[type].includes(d) ? 0.5 : 1; }
+  function recomputeLeaveTotals(){
+    const sumType = type => rec.input.leaveDates[type].reduce((s,d)=> s + dayAmount(type,d), 0);
+    rec.input.leavePersonal = sumType('p');
+    rec.input.leaveSick = sumType('s');
+    rec.input.leaveExcess = sumType('e');
+    rec.input.holidayTaken = sumType('h');
+  }
+  function setDayStatus(d, status){
+    ['p','s','e','h'].forEach(k=>{
+      rec.input.leaveDates[k] = rec.input.leaveDates[k].filter(x=>x!==d);
+      rec.input.halfDays[k] = rec.input.halfDays[k].filter(x=>x!==d);
+    });
+    if(status) rec.input.leaveDates[status].push(d);
+    recomputeLeaveTotals();
+  }
+  function toggleHalfDay(d){
+    const st = dayStatus(d);
+    if(!st) return;
+    const arr = rec.input.halfDays[st];
+    const idx = arr.indexOf(d);
+    if(idx>=0) arr.splice(idx,1); else arr.push(d);
+    recomputeLeaveTotals();
+  }
+
+  for(let d=1; d<=daysInMonth; d++){
+    const cell = document.createElement('div'); cell.className='cal-day';
+    const st = dayStatus(d);
+    const isHalf = st && dayAmount(st,d)===0.5;
+    if(st==='p') cell.classList.add('leave-p');
+    if(st==='s') cell.classList.add('leave-s');
+    if(st==='e') cell.classList.add('leave-e');
+    if(st==='h') cell.classList.add('leave-h');
+    const tagMap = {p:'ลากิจ', s:'ลาป่วย', e:'ลาเกินกำหนด', h:'หยุด'};
+    let attHtml = '';
+    if(att && att.detail && att.detail[d]){
+      const dd = att.detail[d];
+      if(dd.checkIn) attHtml += `<span class="att ${dd.late?'late':''}">${dd.checkIn}${dd.late?' สาย':''}</span>`;
+      if(dd.checkOut) attHtml += `<span class="att out">${dd.checkIn?'':'ออก '}${dd.checkOut}</span>`;
+      if(!dd.checkIn && !dd.checkOut) attHtml = `<span class="att">-</span>`;
+    }
+    cell.innerHTML = `<span class="num">${d}</span>${st?('<span class="tag">'+tagMap[st]+(isHalf?' ½':'')+'</span>'):''}${attHtml}`;
+    cell.onclick = ()=>{
+      const cur = dayStatus(d);
+      const next = cur===null? 'h' : cur==='h'? 's' : cur==='s'? 'p' : cur==='p'? 'e' : null;
+      setDayStatus(d, next);
+      saveDraftAndRefresh();
+    };
+    if(st){
+      const halfBtn = document.createElement('span');
+      halfBtn.className = 'half-toggle' + (isHalf?' active':'');
+      halfBtn.textContent = '½';
+      halfBtn.title = 'ลาครึ่งวัน';
+      halfBtn.onclick = (e)=>{ e.stopPropagation(); toggleHalfDay(d); saveDraftAndRefresh(); };
+      cell.appendChild(halfBtn);
+    }
+    calGrid.appendChild(cell);
+  }
+  calCard.appendChild(calGrid);
+  const legend = document.createElement('div');
+  legend.className = 'cal-legend';
+  legend.innerHTML = `
+    <span><span class="dot" style="background:var(--leave-h)"></span>หยุด</span>
+    <span><span class="dot" style="background:var(--leave-s)"></span>ลาป่วย</span>
+    <span><span class="dot" style="background:var(--leave-p)"></span>ลากิจ</span>
+    <span><span class="dot" style="background:var(--leave-e)"></span>ลาเกินกำหนด</span>
+    <span><span class="dot" style="background:#fff"></span>เวลาบน = เข้างาน (สีแดง = มาสาย), เวลาล่าง = ออกงาน</span>
+  `;
+  calCard.appendChild(legend);
+  wrap.appendChild(calCard);
+
+  // attendance summary + auto fill late
+  const attCard = document.createElement('div'); attCard.className='card no-print';
+  if(att){
+    attCard.innerHTML = `<h2>สรุปจากไฟล์สแกนนิ้ว</h2>
+      <p>มาทำงาน ${att.presentDays} วัน • มาสาย <b>${att.lateDays.length}</b> วัน • ไม่มีข้อมูลสแกน ${att.noPunchDays.length} วัน</p>`;
+    const btn = document.createElement('button'); btn.className='btn secondary sm'; btn.textContent='ใช้จำนวนวันมาสายจากไฟล์นี้ ('+att.lateDays.length+' วัน)';
+    btn.onclick = ()=>{ rec.input.lateCount = att.lateDays.length; saveDraftAndRefresh(); toast('อัปเดตจำนวนวันมาสายแล้ว'); };
+    attCard.appendChild(btn);
+  } else {
+    attCard.innerHTML = `<h2>ข้อมูลจากไฟล์สแกนนิ้ว</h2><p class="small">ยังไม่ได้นำเข้าไฟล์สแกนนิ้วของงวด ${THAI_MONTHS[rec.month]} ${toBE(rec.year)} สำหรับพนักงานคนนี้ — ไปที่แท็บ "นำเข้าไฟล์สแกนนิ้ว" หรือกรอกจำนวนวันมาสายเองด้านล่าง</p>`;
+  }
+  wrap.appendChild(attCard);
+
+  // manual inputs
+  const isGoldShop = emp.branch==='ร้านทอง';
+  const isMelt = emp.branch==='ร้านหลอม 1' || emp.branch==='ร้านหลอม 2';
+  const probationBlocked = emp.passedProbation===false;
+  const inCard = document.createElement('div'); inCard.className='card no-print';
+  const branchMsg = isGoldShop? 'จะได้รับเฉพาะค่าคอมมิชชั่นเท่านั้น (ช่องน้ำหนักทอง/Factor ถูกปิดไว้เพราะไม่มีผลกับคนนี้)' : isMelt? 'จะได้รับเฉพาะอินเซนทีฟจากน้ำหนักทองของร้านตัวเองเท่านั้น (ช่องจำนวนขาย/ค่าคอมถูกปิดไว้เพราะไม่มีผลกับคนนี้)' : 'ยังไม่ได้กำหนดร้าน ไปตั้งค่าที่หน้าข้อมูลพนักงาน';
+  const probationMsg = probationBlocked ? ' <b style="color:var(--danger)">พนักงานคนนี้ยังไม่ผ่านการทดลองงาน จึงไม่ได้รับค่าคอมมิชชั่น/อินเซนทีฟในเดือนนี้ (ช่องที่เกี่ยวข้องถูกปิดไว้ทั้งหมด)</b>' : '';
+  inCard.innerHTML = `<h2>ข้อมูลประจำเดือน</h2>
+    <p class="small">พนักงานคนนี้ประจำ <b>${esc(emp.branch||'ยังไม่ระบุร้าน')}</b> — ${branchMsg}${probationMsg}</p>
+    <p class="small">หยุด(วัน)ที่ใช้จริง: <b>${rec.input.holidayTaken||0}</b> วัน (นับจากวันที่ทำเครื่องหมาย "หยุด" ในปฏิทินด้านบน)</p>`;
+  const goldWeightLabel = emp.branch==='ร้านหลอม 2' ? 'น้ำหนักทอง (ร้านหลอม 2)' : 'น้ำหนักทอง (ร้านหลอม 1)';
+  const fields = [
+    ['salary','เงินเดือน (บาท)'],['monthlyHoliday','วันหยุดประจำเดือน (ค่าเริ่มต้นจากตั้งค่า)'],
+    ['soldQty','จำนวนสินค้าที่ขายได้ (ร้านทอง)', isMelt||probationBlocked], ['commissionRate','ค่าคอมต่อชิ้น', isMelt||probationBlocked],
+    ['goldWeight',goldWeightLabel, isGoldShop||probationBlocked], ['factor','Factor', isGoldShop||probationBlocked],
+    ['ot','โอที (บาท)'],['positionPay','ค่าตำแหน่ง (บาท)'],
+    ['lateCount','มาสาย (วัน)'],['damage','ค่าเสียหาย (บาท)']
+  ];
+  const grid = document.createElement('div'); grid.className='row'; grid.style.flexWrap='wrap';
+  fields.forEach(([key,label,disabled])=>{
+    const d = document.createElement('div'); d.style.minWidth='190px';
+    if(disabled) d.style.opacity='0.5';
+    d.innerHTML = `<label>${label}</label><input type="number" step="any" data-key="${key}" value="${rec.input[key]}" ${disabled?'disabled':''}>`;
+    grid.appendChild(d);
+  });
+  inCard.appendChild(grid);
+  const noteDiv = document.createElement('div'); noteDiv.style.marginTop='10px';
+  noteDiv.innerHTML = `<label>หมายเหตุ</label><textarea id="rec_note" rows="2">${esc(rec.input.note||'')}</textarea>`;
+  inCard.appendChild(noteDiv);
+  wrap.appendChild(inCard);
+
+  grid.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      rec.input[inp.dataset.key] = Number(inp.value)||0;
+      saveState();
+    });
+  });
+  noteDiv.querySelector('textarea').addEventListener('input', (e)=>{ rec.input.note = e.target.value; saveState(); });
+
+  // compute & summary
+  const btnRow = document.createElement('div'); btnRow.className='no-print'; btnRow.style.display='flex'; btnRow.style.gap='8px'; btnRow.style.margin='4px 0 14px';
+  const calcBtn = document.createElement('button'); calcBtn.className='btn'; calcBtn.textContent='คำนวณเงินเดือน';
+  const saveBtn = document.createElement('button'); saveBtn.className='btn secondary'; saveBtn.textContent='บันทึกงวดนี้';
+  btnRow.appendChild(calcBtn); btnRow.appendChild(saveBtn);
+  wrap.appendChild(btnRow);
+
+  const sumWrap = document.createElement('div'); sumWrap.id='sumWrap';
+  wrap.appendChild(sumWrap);
+
+  function computeNow(){
+    const prevBal = getPrevBalance(emp.id, rec.year, rec.month);
+    rec.computed = computeMonth(emp, prevBal, rec.input);
+    renderSummary(sumWrap, emp, rec);
+  }
+  calcBtn.onclick = computeNow;
+  saveBtn.onclick = ()=>{
+    computeNow();
+    const idx = state.records.findIndex(r=>r.id===rec.id);
+    if(idx>=0) state.records[idx]=rec; else state.records.push(rec);
+    delete state.drafts[draftKey];
+    saveState();
+    recalcEmployeeChain(emp.id);
+    toast('บันทึกเงินเดือนงวดนี้แล้ว');
+    renderCalcBody(document.getElementById('mainContent'));
+  };
+
+  function saveDraftAndRefresh(){ saveState(); renderCalcBody(document.getElementById('mainContent')); }
+
+  if(rec.computed) renderSummary(sumWrap, emp, rec);
+}
+
+function getPrevBalance(employeeId, year, month){
+  const emp = state.employees.find(e=>e.id===employeeId);
+  const recs = state.records.filter(r=>r.employeeId===employeeId && (r.year<year || (r.year===year && r.month<month)))
+    .sort((a,b)=> a.year-b.year || a.month-b.month);
+  if(recs.length===0) return {personal:null, sick:null, excess:null, cumulativeSavings:(emp&&emp.openingSavings)||0};
+  const last = recs[recs.length-1];
+  return { personal:last.computed.T, sick:last.computed.U, excess:last.computed.V, cumulativeSavings:last.computed.AB };
+}
+
+// Explains why the commission/incentive line shows 0, prioritizing the probation reason
+// (since it overrides everything) over the branch-exclusivity reason.
+function commissionNote(emp){
+  if(emp.passedProbation===false) return ' (ไม่ได้รับ - ยังไม่ผ่านทดลองงาน)';
+  if(emp.branch && emp.branch!=='ร้านทอง') return ' (ไม่ได้รับ - ประจำ'+esc(emp.branch)+')';
+  return '';
+}
+function incentiveNote(emp){
+  if(emp.passedProbation===false) return ' (ไม่ได้รับ - ยังไม่ผ่านทดลองงาน)';
+  if(emp.branch==='ร้านทอง') return ' (ไม่ได้รับ - ประจำร้านทอง)';
+  return '';
+}
+
+function renderSummary(sumWrap, emp, rec){
+  const c = rec.computed;
+  sumWrap.innerHTML = '';
+  const box = document.createElement('div'); box.className='summary-box';
+  box.innerHTML = `
+    <h2 style="margin-top:0;">สรุปเงินเดือน — ${esc(emp.fullName)} (${THAI_MONTHS[rec.month]} ${toBE(rec.year)})</h2>
+    <div class="line"><span>เงินเดือนพื้นฐาน</span><span>${fmtNum(c.G)}</span></div>
+    <div class="line"><span>ค่าแรงวันหยุด (ทำงาน ${c.I} วัน x ${fmtNum(c.J)})</span><span class="pos">+${fmtNum(c.K)}</span></div>
+    <div class="line"><span>โอที</span><span class="pos">+${fmtNum(c.L)}</span></div>
+    <div class="line"><span>ค่าตำแหน่ง</span><span class="pos">+${fmtNum(c.M)}</span></div>
+    <div class="line"><span>คอมมิชชั่น (ร้านทอง ${c.B} ชิ้น x ${fmtNum(c.C)})${commissionNote(emp)}</span><span class="pos">+${fmtNum(c.N)}</span></div>
+    <div class="line"><span>อินเซนทีฟ (${esc(emp.branch&&emp.branch!=='ร้านทอง'?emp.branch:'ร้านหลอม')} ${fmtNum(c.D)})${incentiveNote(emp)}</span><span class="pos">+${fmtNum(c.O)}</span></div>
+    <div class="line"><span>หักวันลาเกินกำหนด (${c.R} วัน)</span><span class="neg">-${fmtNum(c.W)}</span></div>
+    <div class="line"><span>หักมาสาย (${c.S} วัน)</span><span class="neg">-${fmtNum(c.X)}</span></div>
+    <div class="line"><span>ประกันสังคม ${state.settings.socialSecurityRate}%${emp.hasSocialSecurity===false?' (ไม่ได้เข้าประกันสังคม)':''}</span><span class="neg">-${fmtNum(c.Z)}</span></div>
+    <div class="line"><span>เงินออม 3%${emp.hasSavings===false?' (ไม่ได้หักเงินออม)':''}</span><span class="neg">-${fmtNum(c.AA)}</span></div>
+    <div class="line"><span>ค่าเสียหาย</span><span class="neg">-${fmtNum(c.Y)}</span></div>
+    <div class="line total"><span>เงินเดือนสุทธิ</span><span>${fmtNum(c.AC)} บาท</span></div>
+    <div style="margin-top:14px;display:flex;gap:22px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)">
+      <span>เหลือลากิจ: <b>${c.T}</b> วัน</span>
+      <span>เหลือลาป่วย: <b>${c.U}</b> วัน</span>
+      <span>เหลือลาเกินกำหนด: <b>${c.V}</b> วัน</span>
+      <span>เงินออมสะสม: <b>${fmtNum(c.AB)}</b> บาท</span>
+    </div>`;
+  const printBtn = document.createElement('button'); printBtn.className='btn secondary sm no-print'; printBtn.style.marginTop='12px'; printBtn.textContent='พิมพ์สลิปเงินเดือน';
+  printBtn.onclick = ()=> window.print();
+  box.appendChild(printBtn);
+  sumWrap.appendChild(box);
+}
+
+/* ============================= HISTORY TAB ============================= */
+function renderHistoryTab(main){
+  const card = document.createElement('div'); card.className='card';
+  card.innerHTML = '<h2>ประวัติเงินเดือนทั้งหมด</h2>';
+  const row = document.createElement('div'); row.className='row';
+  row.innerHTML = `<div><label>กรองพนักงาน</label><select id="h_emp"><option value="">ทั้งหมด</option></select></div>`;
+  card.appendChild(row);
+  const selEmp = row.querySelector('#h_emp');
+  state.employees.forEach(e=>{ const o=document.createElement('option'); o.value=e.id; o.textContent=e.fullName; selEmp.appendChild(o); });
+
+  const exportBtn = document.createElement('button'); exportBtn.className='btn secondary'; exportBtn.style.marginBottom='10px'; exportBtn.textContent='ส่งออกเป็น Excel';
+  exportBtn.onclick = exportHistoryExcel;
+  card.appendChild(exportBtn);
+
+  const tableWrap = document.createElement('div');
+  card.appendChild(tableWrap);
+  main.appendChild(card);
+
+  function draw(){
+    const filterId = selEmp.value;
+    const recs = state.records.filter(r=> !filterId || r.employeeId===filterId)
+      .sort((a,b)=> b.year-a.year || b.month-a.month);
+    if(recs.length===0){ tableWrap.innerHTML = '<p class="empty">ยังไม่มีประวัติการคำนวณเงินเดือน</p>'; return; }
+    const table = document.createElement('table');
+    table.innerHTML = '<thead><tr><th>พนักงาน</th><th>งวด</th><th>เงินเดือนสุทธิ</th><th>มาสาย</th><th>ลากิจ/ลาป่วย/ลาเกิน</th><th></th></tr></thead>';
+    const tb = document.createElement('tbody');
+    recs.forEach(r=>{
+      const emp = state.employees.find(e=>e.id===r.employeeId);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${emp?esc(emp.fullName):'(ลบแล้ว)'}</td><td>${THAI_MONTHS[r.month]} ${toBE(r.year)}</td>
+        <td><b>${fmtNum(r.computed?r.computed.AC:0)}</b></td><td>${r.input.lateCount||0}</td>
+        <td>${r.input.leavePersonal||0}/${r.input.leaveSick||0}/${r.input.leaveExcess||0}</td><td></td>`;
+      const openBtn = document.createElement('button'); openBtn.className='btn secondary sm'; openBtn.textContent='เปิด';
+      openBtn.onclick = ()=>{ calcSel = {employeeId:r.employeeId, year:r.year, month:r.month}; activeTab='calc'; render(); };
+      const delBtn = document.createElement('button'); delBtn.className='btn danger sm'; delBtn.style.marginLeft='6px'; delBtn.textContent='ลบ';
+      delBtn.onclick = ()=>{
+        if(!confirm('ลบประวัติงวดนี้?')) return;
+        state.records = state.records.filter(x=>x.id!==r.id);
+        saveState(); recalcEmployeeChain(r.employeeId); draw();
+      };
+      tr.lastElementChild.appendChild(openBtn); tr.lastElementChild.appendChild(delBtn);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    tableWrap.innerHTML=''; tableWrap.appendChild(table);
+  }
+  selEmp.onchange = draw;
+  draw();
+}
+
+function exportHistoryExcel(){
+  const rows = [['พนักงาน','ชื่อเล่น','ปี(พ.ศ.)','เดือน','เงินเดือนพื้นฐาน','ค่าแรงวันหยุด','โอที','ค่าตำแหน่ง','คอมมิชชั่น','อินเซนทีฟ','หักลาเกินกำหนด','หักมาสาย','ประกันสังคม','เงินออม','ค่าเสียหาย','เงินเดือนสุทธิ','เหลือลากิจ','เหลือลาป่วย','เหลือลาเกินกำหนด','เงินออมสะสม']];
+  state.records.slice().sort((a,b)=>a.year-b.year||a.month-b.month).forEach(r=>{
+    const emp = state.employees.find(e=>e.id===r.employeeId);
+    const c = r.computed || {};
+    rows.push([emp?emp.fullName:'', emp?emp.nickname:'', toBE(r.year), THAI_MONTHS[r.month], c.G,c.K,c.L,c.M,c.N,c.O,c.W,c.X,c.Z,c.AA,c.Y,c.AC,c.T,c.U,c.V,c.AB]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'ประวัติเงินเดือน');
+  XLSX.writeFile(wb, 'ประวัติเงินเดือน.xlsx');
+}
+
+/* ============================= SETTINGS TAB ============================= */
+function renderSettingsTab(main){
+  if(!state.settings) state.settings = defaultState().settings;
+
+  // --- วันหยุดประจำเดือน ---
+  const holCard = document.createElement('div'); holCard.className='card';
+  holCard.innerHTML = '<h2>วันหยุดประจำเดือน</h2><p class="small">จำนวนวันหยุดประจำเดือนของร้าน ในแต่ละเดือน/ปีอาจไม่เท่ากัน กำหนดไว้ที่นี่ล่วงหน้า ระบบจะดึงไปใช้เป็นค่าเริ่มต้นตอนคำนวณเงินเดือนแต่ละงวดโดยอัตโนมัติ</p>';
+  const holForm = document.createElement('div'); holForm.className='row';
+  const curBE = toBE(new Date().getFullYear());
+  const yearOpts = []; for(let y=curBE-2;y<=curBE+2;y++) yearOpts.push(y);
+  holForm.innerHTML = `
+    <div><label>ปี (พ.ศ.)</label><select id="hs_year">${yearOpts.map(y=>`<option value="${y-543}">${y}</option>`).join('')}</select></div>
+    <div><label>เดือน</label><select id="hs_month">${THAI_MONTHS.map((m,i)=> i===0?'':`<option value="${i}">${m}</option>`).join('')}</select></div>
+    <div><label>จำนวนวันหยุด</label><input type="number" id="hs_count" value="4"></div>
+    <div style="display:flex;align-items:flex-end;"><button class="btn" id="hs_add" style="width:100%;">บันทึก</button></div>
+  `;
+  holCard.appendChild(holForm);
+  const holTableWrap = document.createElement('div'); holTableWrap.style.marginTop='12px';
+  holCard.appendChild(holTableWrap);
+
+  function drawHolidayTable(){
+    const keys = Object.keys(state.settings.holidayByMonth).sort();
+    if(keys.length===0){ holTableWrap.innerHTML = '<p class="empty">ยังไม่ได้ตั้งค่าวันหยุดประจำเดือน</p>'; return; }
+    const table = document.createElement('table');
+    table.innerHTML = '<thead><tr><th>งวด</th><th>จำนวนวันหยุด</th><th></th></tr></thead>';
+    const tb = document.createElement('tbody');
+    keys.forEach(k=>{
+      const [y,m] = k.split('-').map(Number);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${THAI_MONTHS[m]} ${toBE(y)}</td><td>${state.settings.holidayByMonth[k]} วัน</td><td></td>`;
+      const del = document.createElement('button'); del.className='btn danger sm'; del.textContent='ลบ';
+      del.onclick = ()=>{ delete state.settings.holidayByMonth[k]; saveState(); drawHolidayTable(); };
+      tr.lastElementChild.appendChild(del);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    holTableWrap.innerHTML=''; holTableWrap.appendChild(table);
+  }
+  holForm.querySelector('#hs_add').onclick = ()=>{
+    const y = Number(holForm.querySelector('#hs_year').value);
+    const m = Number(holForm.querySelector('#hs_month').value);
+    const c = Number(holForm.querySelector('#hs_count').value)||0;
+    state.settings.holidayByMonth[y+'-'+m] = c;
+    saveState(); drawHolidayTable(); toast('บันทึกวันหยุดประจำเดือนแล้ว');
+  };
+  drawHolidayTable();
+  main.appendChild(holCard);
+
+  // --- ประกันสังคม ---
+  const ssoCard = document.createElement('div'); ssoCard.className='card';
+  ssoCard.innerHTML = '<h2>ประกันสังคม</h2>';
+  const ssoRow = document.createElement('div'); ssoRow.className='row';
+  ssoRow.innerHTML = `
+    <div><label>อัตราหัก (%)</label><input type="number" step="0.1" id="sso_rate" value="${state.settings.socialSecurityRate}"></div>
+    <div><label>หักสูงสุดไม่เกิน (บาท/เดือน)</label><input type="number" id="sso_cap" value="${state.settings.socialSecurityCap}"></div>
+    <div style="display:flex;align-items:flex-end;"><button class="btn" id="sso_save" style="width:100%;">บันทึก</button></div>
+  `;
+  ssoCard.appendChild(ssoRow);
+  ssoRow.querySelector('#sso_save').onclick = ()=>{
+    state.settings.socialSecurityRate = Number(ssoRow.querySelector('#sso_rate').value)||0;
+    state.settings.socialSecurityCap = Number(ssoRow.querySelector('#sso_cap').value)||0;
+    saveState();
+    state.employees.forEach(e=>recalcEmployeeChain(e.id));
+    toast('บันทึกและคำนวณประวัติใหม่แล้ว');
+  };
+  main.appendChild(ssoCard);
+
+  // --- ยอดขาย/น้ำหนักทองรวมของเดือน (กรอกครั้งเดียว ใช้กับทุกคนตามร้านของตัวเอง) ---
+  const shopCard = document.createElement('div'); shopCard.className='card';
+  shopCard.innerHTML = '<h2>ยอดขาย/น้ำหนักทองรวมของเดือน</h2><p class="small">กรอกยอดรวมของทั้งเดือนเพียงครั้งเดียว แล้วกดใช้กับพนักงานทุกคน ระบบจะแจกจ่ายให้ตรงตามร้านที่แต่ละคนประจำอยู่โดยอัตโนมัติ — พนักงาน "ร้านทอง" จะได้ค่าคอมมิชชั่นจาก "จำนวนสินค้าที่ขายได้", พนักงาน "ร้านหลอม 1" จะได้อินเซนทีฟจาก "น้ำหนักทองร้านหลอม 1", พนักงาน "ร้านหลอม 2" จะได้อินเซนทีฟจาก "น้ำหนักทองร้านหลอม 2" เท่านั้น (แต่ละคนยังคิดตามอัตราค่าคอม/Factor ของตัวเองตามปกติ)</p>';
+  const shopForm = document.createElement('div'); shopForm.className='row';
+  const shopYearOpts = []; for(let y=curBE-2;y<=curBE+2;y++) shopYearOpts.push(y);
+  shopForm.innerHTML = `
+    <div><label>ปี (พ.ศ.)</label><select id="ss_year">${shopYearOpts.map(y=>`<option value="${y-543}">${y}</option>`).join('')}</select></div>
+    <div><label>เดือน</label><select id="ss_month">${THAI_MONTHS.map((m,i)=> i===0?'':`<option value="${i}">${m}</option>`).join('')}</select></div>
+    <div><label>จำนวนสินค้าที่ขายได้ (ร้านทอง)</label><input type="number" id="ss_qty" value="0"></div>
+    <div><label>น้ำหนักทอง (ร้านหลอม 1)</label><input type="number" step="any" id="ss_weight1" value="0"></div>
+    <div><label>น้ำหนักทอง (ร้านหลอม 2)</label><input type="number" step="any" id="ss_weight2" value="0"></div>
+  `;
+  shopCard.appendChild(shopForm);
+  const shopApplyBtn = document.createElement('button'); shopApplyBtn.className='btn'; shopApplyBtn.style.marginTop='10px'; shopApplyBtn.textContent='ใช้ค่านี้กับพนักงานทุกคน';
+  shopCard.appendChild(shopApplyBtn);
+  const shopHistoryWrap = document.createElement('div'); shopHistoryWrap.style.marginTop='16px';
+  shopCard.appendChild(shopHistoryWrap);
+  main.appendChild(shopCard);
+
+  function drawShopStatsHistory(){
+    const keys = Object.keys(state.settings.monthlyShopStats||{}).sort();
+    if(keys.length===0){ shopHistoryWrap.innerHTML = '<p class="empty">ยังไม่เคยบันทึกยอดขาย/น้ำหนักทองของเดือนไหนเลย</p>'; return; }
+    const wrapTitle = document.createElement('div'); wrapTitle.innerHTML = '<div class="small" style="margin-bottom:6px;"><b>ประวัติที่บันทึกไว้</b> (กด "แก้ไข" เพื่อดึงค่ากลับมาที่ฟอร์มด้านบน แล้วกด "ใช้ค่านี้กับพนักงานทุกคน" อีกครั้งเพื่อบันทึกทับ)</div>';
+    const table = document.createElement('table');
+    table.innerHTML = '<thead><tr><th>งวด</th><th>ร้านทอง (จำนวนขาย)</th><th>ร้านหลอม 1 (น้ำหนักทอง)</th><th>ร้านหลอม 2 (น้ำหนักทอง)</th><th></th></tr></thead>';
+    const tb = document.createElement('tbody');
+    keys.forEach(k=>{
+      const [y,m] = k.split('-').map(Number);
+      const s = state.settings.monthlyShopStats[k] || {};
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${THAI_MONTHS[m]} ${toBE(y)}</td><td>${fmtInt(s.soldQty)}</td><td>${fmtNum(s.goldWeight1)}</td><td>${fmtNum(s.goldWeight2)}</td><td></td>`;
+      const editBtn = document.createElement('button'); editBtn.className='btn secondary sm'; editBtn.textContent='แก้ไข';
+      editBtn.onclick = ()=>{
+        shopForm.querySelector('#ss_year').value = y;
+        shopForm.querySelector('#ss_month').value = m;
+        shopForm.querySelector('#ss_qty').value = s.soldQty||0;
+        shopForm.querySelector('#ss_weight1').value = s.goldWeight1||0;
+        shopForm.querySelector('#ss_weight2').value = s.goldWeight2||0;
+        if(typeof shopForm.scrollIntoView === 'function') shopForm.scrollIntoView({behavior:'smooth', block:'center'});
+        toast('ดึงค่าของ '+THAI_MONTHS[m]+' '+toBE(y)+' มาที่ฟอร์มแล้ว แก้ไขแล้วกด "ใช้ค่านี้กับพนักงานทุกคน" เพื่อบันทึกทับ');
+      };
+      const delBtn = document.createElement('button'); delBtn.className='btn danger sm'; delBtn.style.marginLeft='6px'; delBtn.textContent='ลบ';
+      delBtn.onclick = ()=>{
+        if(!confirm('ลบประวัติยอดขาย/น้ำหนักทองของงวด '+THAI_MONTHS[m]+' '+toBE(y)+' ? (ค่าที่เคยแจกจ่ายให้พนักงานแต่ละคนไปแล้วจะไม่ถูกลบ ต้องไปแก้ทีละคนเองถ้าต้องการ)')) return;
+        delete state.settings.monthlyShopStats[k];
+        saveState(); drawShopStatsHistory(); toast('ลบแล้ว');
+      };
+      tr.lastElementChild.appendChild(editBtn); tr.lastElementChild.appendChild(delBtn);
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    shopHistoryWrap.innerHTML=''; shopHistoryWrap.appendChild(wrapTitle); shopHistoryWrap.appendChild(table);
+  }
+  drawShopStatsHistory();
+
+  shopApplyBtn.onclick = ()=>{
+    const y = Number(shopForm.querySelector('#ss_year').value);
+    const m = Number(shopForm.querySelector('#ss_month').value);
+    const qty = Number(shopForm.querySelector('#ss_qty').value)||0;
+    const weight1 = Number(shopForm.querySelector('#ss_weight1').value)||0;
+    const weight2 = Number(shopForm.querySelector('#ss_weight2').value)||0;
+    const activeEmployees = state.employees.filter(e=>e.active!==false);
+    if(activeEmployees.length===0){ alert('ยังไม่มีพนักงานที่ทำงานอยู่'); return; }
+    if(!confirm(`ตั้งค่าให้พนักงานที่ทำงานอยู่ทั้งหมด ${activeEmployees.length} คน สำหรับงวด ${THAI_MONTHS[m]} ${toBE(y)}\n(ร้านทอง=${qty} ชิ้น, ร้านหลอม 1=${weight1}, ร้านหลอม 2=${weight2})\nจะเขียนทับค่าที่เคยกรอกไว้ของทุกคนในเดือนนี้ ยืนยันหรือไม่?`)) return;
+    const stats = {soldQty:qty, goldWeight1:weight1, goldWeight2:weight2};
+    state.settings.monthlyShopStats[y+'-'+m] = stats;
+    let count = 0;
+    activeEmployees.forEach(emp=>{
+      const draftKey = emp.id+'_'+y+'_'+m;
+      let rec = state.records.find(r=>r.employeeId===emp.id && r.year===y && r.month===m);
+      if(!rec) rec = state.drafts[draftKey];
+      if(!rec){
+        const posDefaults = (state.settings.positions && state.settings.positions[emp.position]) || {factor:0, commissionPerPiece:0, positionPay:0};
+        const holidayDefault = state.settings.holidayByMonth[y+'-'+m];
+        rec = {
+          id: uid(), employeeId: emp.id, year:y, month:m,
+          input: {
+            salary: emp.latestSalary, monthlyHoliday: holidayDefault!=null?holidayDefault:0, holidayTaken:0,
+            soldQty:0, commissionRate: posDefaults.commissionPerPiece||0,
+            goldWeight:0, factor: posDefaults.factor||0,
+            leavePersonal:0, leaveSick:0, leaveExcess:0, leaveDates:{p:[],s:[],e:[],h:[]}, halfDays:{p:[],s:[],e:[],h:[]},
+            lateCount:0, ot:0, positionPay: posDefaults.positionPay||0, damage:0, note:''
+          },
+          computed: null
+        };
+        state.drafts[draftKey] = rec;
+      }
+      const branchStats = shopStatsForBranch(emp, stats);
+      rec.input.soldQty = branchStats.soldQty;
+      rec.input.goldWeight = branchStats.goldWeight;
+      count++;
+    });
+    saveState();
+    state.employees.forEach(e=>recalcEmployeeChain(e.id)); // refresh computed totals for any already-saved records
+    drawShopStatsHistory();
+    toast('ตั้งยอดขาย/น้ำหนักทองให้พนักงาน '+count+' คนแล้ว');
+  };
+
+  // --- ตำแหน่งพนักงาน ---
+  const posCard = document.createElement('div'); posCard.className='card';
+  posCard.innerHTML = '<h2>ค่าเริ่มต้นตามตำแหน่ง</h2><p class="small">เมื่อกำหนดตำแหน่งพนักงานเป็น "ผู้จัดการ" / "รองผู้จัดการ" / "พนักงาน" ค่า Factor / ค่าคอมต่อชิ้น / ค่าตำแหน่ง จะดึงจากที่นี่ไปเป็นค่าเริ่มต้นให้อัตโนมัติตอนสร้างงวดเงินเดือนใหม่</p>';
+  POSITION_OPTIONS.forEach(pos=>{
+    const p = state.settings.positions[pos] || {factor:0, commissionPerPiece:0, positionPay:0};
+    const row = document.createElement('div'); row.className='row'; row.style.alignItems='flex-end';
+    row.innerHTML = `
+      <div><label>ตำแหน่ง</label><input value="${esc(pos)}" disabled></div>
+      <div><label>Factor</label><input type="number" step="0.0001" data-pos="${esc(pos)}" data-field="factor" value="${p.factor||0}"></div>
+      <div><label>ค่าคอมต่อชิ้น (บาท)</label><input type="number" data-pos="${esc(pos)}" data-field="commissionPerPiece" value="${p.commissionPerPiece||0}"></div>
+      <div><label>ค่าตำแหน่ง/เดือน (บาท)</label><input type="number" data-pos="${esc(pos)}" data-field="positionPay" value="${p.positionPay||0}"></div>
+    `;
+    posCard.appendChild(row);
+  });
+  const posSaveBtn = document.createElement('button'); posSaveBtn.className='btn'; posSaveBtn.style.marginTop='10px'; posSaveBtn.textContent='บันทึกค่าเริ่มต้นตามตำแหน่ง';
+  posSaveBtn.onclick = ()=>{
+    posCard.querySelectorAll('input[data-pos]').forEach(inp=>{
+      const pos = inp.dataset.pos, field = inp.dataset.field;
+      if(!state.settings.positions[pos]) state.settings.positions[pos] = {factor:0, commissionPerPiece:0, positionPay:0};
+      state.settings.positions[pos][field] = Number(inp.value)||0;
+    });
+    saveState();
+    toast('บันทึกค่าเริ่มต้นตามตำแหน่งแล้ว (มีผลกับงวดใหม่ที่ยังไม่ได้สร้าง)');
+  };
+  posCard.appendChild(posSaveBtn);
+  main.appendChild(posCard);
+}
+
+/* ============================= BACKUP TAB ============================= */
+function renderBackupTab(main){
+  const card = document.createElement('div'); card.className='card';
+  card.innerHTML = `<h2>สำรอง / กู้คืนข้อมูล</h2>
+    <p class="small">ข้อมูลทั้งหมดถูกเก็บไว้ในเบราว์เซอร์บนเครื่องนี้เท่านั้น แนะนำให้ "ส่งออกไฟล์สำรอง" เก็บไว้เป็นระยะ เผื่อกรณีล้างข้อมูลเบราว์เซอร์หรือย้ายไปใช้เครื่องอื่น</p>`;
+  const exportBtn = document.createElement('button'); exportBtn.className='btn'; exportBtn.textContent='ส่งออกไฟล์สำรอง (.json)';
+  exportBtn.onclick = ()=>{
+    const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download = 'payroll-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+    URL.revokeObjectURL(url);
+  };
+  card.appendChild(exportBtn);
+
+  const importDiv = document.createElement('div'); importDiv.style.marginTop='16px';
+  importDiv.innerHTML = `<label>นำเข้าไฟล์สำรอง (.json) — จะแทนที่ข้อมูลทั้งหมดในปัจจุบัน</label><input type="file" id="importJson" accept=".json">`;
+  card.appendChild(importDiv);
+  importDiv.querySelector('#importJson').addEventListener('change', (e)=>{
+    const f = e.target.files[0]; if(!f) return;
+    const reader = new FileReader();
+    reader.onload = (ev)=>{
+      try{
+        const data = JSON.parse(ev.target.result);
+        if(!confirm('นำเข้าไฟล์นี้จะแทนที่ข้อมูลทั้งหมดในปัจจุบัน ต้องการดำเนินการต่อหรือไม่?')) return;
+        state = Object.assign(defaultState(), data);
+        saveState(); render(); toast('นำเข้าข้อมูลสำเร็จ');
+      }catch(err){ alert('ไฟล์ไม่ถูกต้อง: '+err.message); }
+    };
+    reader.readAsText(f);
+  });
+
+  main.appendChild(card);
+
+  const dangerCard = document.createElement('div'); dangerCard.className='card';
+  dangerCard.innerHTML = '<h2>ล้างข้อมูลทั้งหมด</h2><p class="small">ลบข้อมูลพนักงาน ประวัติเงินเดือน และไฟล์สแกนนิ้วทั้งหมดออกจากเครื่องนี้ (แนะนำให้ส่งออกไฟล์สำรองก่อน)</p>';
+  const clearBtn = document.createElement('button'); clearBtn.className='btn danger'; clearBtn.textContent='ล้างข้อมูลทั้งหมด';
+  clearBtn.onclick = ()=>{
+    if(confirm('ยืนยันล้างข้อมูลทั้งหมด? การกระทำนี้ไม่สามารถย้อนกลับได้')){
+      state = defaultState(); saveState(); render(); toast('ล้างข้อมูลแล้ว');
+    }
+  };
+  dangerCard.appendChild(clearBtn);
+  main.appendChild(dangerCard);
+}
+
+/* ============================= INIT + LOCK ============================= */
+// รหัสผ่านถูกตั้งแยกในแต่ละเครื่อง และเก็บเป็นค่า hash (PBKDF2) ไว้ในเบราว์เซอร์เครื่องนั้นเท่านั้น
+// ไม่มีรหัสอยู่ในไฟล์นี้ ข้อมูลเงินเดือนก็อยู่ในเบราว์เซอร์เครื่องนั้นเหมือนเดิม
+const LOCK_KEY = 'payrollApp_lock_v1';
+const UNLOCK_KEY = 'payrollApp_unlocked';
+const IDLE_MS = 15*60*1000; // ไม่ได้ใช้งาน 15 นาที ล็อกเอง
+let appStarted = false, idleTimer = null;
+
+function b64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function unb64(s){ return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); }
+async function hashPw(pw, saltB64){
+  const salt = saltB64 ? unb64(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, key, 256);
+  return {salt: b64(salt), hash: b64(bits)};
+}
+function getLock(){ try{ return JSON.parse(localStorage.getItem(LOCK_KEY)); }catch(e){ return null; } }
+
+function unlock(){
+  try{ sessionStorage.setItem(UNLOCK_KEY,'1'); }catch(e){}
+  document.body.classList.remove('locked');
+  document.getElementById('lockBox').innerHTML='';
+  if(!appStarted){ appStarted = true; render(); }
+  resetIdle();
+}
+function lockNow(){
+  try{ sessionStorage.removeItem(UNLOCK_KEY); }catch(e){}
+  closeModal();
+  document.body.classList.add('locked');
+  showLock();
+}
+function resetIdle(){
+  clearTimeout(idleTimer);
+  if(!document.body.classList.contains('locked')) idleTimer = setTimeout(lockNow, IDLE_MS);
+}
+['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev, resetIdle, {passive:true}));
+
+function showLock(){
+  const box = document.getElementById('lockBox');
+  const lock = getLock();
+  if(!lock){
+    box.innerHTML = `<h2>ตั้งรหัสผ่าน</h2>
+      <p>เครื่องนี้ยังไม่เคยตั้งรหัสสำหรับโปรแกรมเงินเดือน ตั้งรหัสใหม่ (อย่างน้อย 4 ตัว) แล้วจำไว้ให้ดี ทุกครั้งที่เปิดโปรแกรมในเครื่องนี้จะต้องใส่รหัสนี้</p>
+      <input type="password" id="pw1" placeholder="รหัสผ่านใหม่" autocomplete="new-password">
+      <input type="password" id="pw2" placeholder="พิมพ์รหัสอีกครั้ง" autocomplete="new-password">
+      <div class="err" id="pwErr"></div>
+      <button class="btn" id="pwGo">ตั้งรหัสและเข้าใช้งาน</button>`;
+    const go = async ()=>{
+      const a = box.querySelector('#pw1').value, b = box.querySelector('#pw2').value;
+      if(a.length<4) return box.querySelector('#pwErr').textContent='รหัสต้องมีอย่างน้อย 4 ตัว';
+      if(a!==b) return box.querySelector('#pwErr').textContent='รหัสสองช่องไม่ตรงกัน';
+      localStorage.setItem(LOCK_KEY, JSON.stringify(await hashPw(a)));
+      unlock(); toast('ตั้งรหัสผ่านแล้ว');
+    };
+    box.querySelector('#pwGo').onclick = go;
+    box.querySelector('#pw2').addEventListener('keydown', e=>{ if(e.key==='Enter') go(); });
+    box.querySelector('#pw1').focus();
+    return;
+  }
+  box.innerHTML = `<h2>🔒 โปรแกรมเงินเดือน</h2>
+    <p>ใส่รหัสผ่านเพื่อเข้าใช้งาน</p>
+    <input type="password" id="pw" placeholder="รหัสผ่าน" autocomplete="current-password">
+    <div class="err" id="pwErr"></div>
+    <button class="btn" id="pwGo">เข้าใช้งาน</button>
+    <button class="link" id="pwForgot">ลืมรหัสผ่าน?</button>`;
+  let fails = 0;
+  const go = async ()=>{
+    const btn = box.querySelector('#pwGo'); btn.disabled = true;
+    const h = await hashPw(box.querySelector('#pw').value, lock.salt);
+    btn.disabled = false;
+    if(h.hash===lock.hash){ unlock(); return; }
+    fails++;
+    box.querySelector('#pwErr').textContent = 'รหัสผ่านไม่ถูกต้อง';
+    box.querySelector('#pw').value=''; box.querySelector('#pw').focus();
+    if(fails>=5){ btn.disabled = true; box.querySelector('#pwErr').textContent='ใส่ผิดหลายครั้ง รอ 30 วินาที'; setTimeout(()=>{ btn.disabled=false; fails=0; box.querySelector('#pwErr').textContent=''; }, 30000); }
+  };
+  box.querySelector('#pwGo').onclick = go;
+  box.querySelector('#pw').addEventListener('keydown', e=>{ if(e.key==='Enter') go(); });
+  box.querySelector('#pwForgot').onclick = ()=>{
+    box.innerHTML = `<h2>ลืมรหัสผ่าน</h2>
+      <p>ไม่มีวิธีกู้รหัสคืน ทางเดียวคือ <b>ล้างรหัสพร้อมข้อมูลเงินเดือนทั้งหมดในเครื่องนี้</b> แล้วตั้งรหัสใหม่ จากนั้นนำเข้าไฟล์สำรอง (.json) ที่เคยส่งออกไว้</p>
+      <p>ถ้าต้องการล้าง พิมพ์คำว่า <b>ล้างข้อมูล</b> ในช่องด้านล่าง</p>
+      <input id="rsTxt" placeholder="ล้างข้อมูล">
+      <div class="err" id="pwErr"></div>
+      <button class="btn" id="rsGo" style="background:var(--danger)">ล้างรหัสและข้อมูลในเครื่องนี้</button>
+      <button class="link" id="rsBack">กลับไปใส่รหัส</button>`;
+    box.querySelector('#rsBack').onclick = showLock;
+    box.querySelector('#rsGo').onclick = ()=>{
+      if(box.querySelector('#rsTxt').value.trim()!=='ล้างข้อมูล') return box.querySelector('#pwErr').textContent='พิมพ์คำว่า "ล้างข้อมูล" ให้ตรง';
+      localStorage.removeItem(LOCK_KEY); localStorage.removeItem(STORAGE_KEY);
+      state = defaultState(); showLock();
+    };
+  };
+  box.querySelector('#pw').focus();
+}
+
+function changePassword(){
+  const root = document.getElementById('modalRoot');
+  root.innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:380px">
+    <span class="close-x">&times;</span><h3>เปลี่ยนรหัสผ่าน</h3>
+    <label>รหัสเดิม</label><input type="password" id="cp0" autocomplete="current-password">
+    <label style="margin-top:8px">รหัสใหม่ (อย่างน้อย 4 ตัว)</label><input type="password" id="cp1" autocomplete="new-password">
+    <label style="margin-top:8px">พิมพ์รหัสใหม่อีกครั้ง</label><input type="password" id="cp2" autocomplete="new-password">
+    <div class="hint" id="cpErr" style="color:var(--danger);min-height:16px"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn secondary" id="cpCancel">ยกเลิก</button><button class="btn" id="cpSave">บันทึก</button></div></div></div>`;
+  root.querySelector('.close-x').onclick = closeModal;
+  root.querySelector('#cpCancel').onclick = closeModal;
+  root.querySelector('#cpSave').onclick = async ()=>{
+    const lock = getLock(), err = root.querySelector('#cpErr');
+    const old = await hashPw(root.querySelector('#cp0').value, lock.salt);
+    if(old.hash!==lock.hash) return err.textContent='รหัสเดิมไม่ถูกต้อง';
+    const a = root.querySelector('#cp1').value, b = root.querySelector('#cp2').value;
+    if(a.length<4) return err.textContent='รหัสใหม่ต้องมีอย่างน้อย 4 ตัว';
+    if(a!==b) return err.textContent='รหัสใหม่สองช่องไม่ตรงกัน';
+    localStorage.setItem(LOCK_KEY, JSON.stringify(await hashPw(a)));
+    closeModal(); toast('เปลี่ยนรหัสผ่านแล้ว');
+  };
+}
+document.getElementById('lockBtn').onclick = lockNow;
+document.getElementById('chgPwBtn').onclick = changePassword;
+
+let wasUnlocked = false;
+try{ wasUnlocked = sessionStorage.getItem(UNLOCK_KEY)==='1' && !!getLock(); }catch(e){}
+if(wasUnlocked) unlock(); else showLock();
+</script>
+</body>
+</html>
