@@ -6,85 +6,122 @@
 <title>สรุปโปรแกรม</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Anuphan:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
+  /* CI: Bold Burgundy #6d0c13 · Treasure Gold #ffde59 · #4a1a1c · #a01f24 · #ffbe55 */
   :root{
-    --bg:#fdf9f6; --card:#ffffff; --ink:#3f3a4a; --muted:#8c8597; --line:#efe8ee;
-    --accent:#c6b5f0; --accent-ink:#4b3a86;
+    --burgundy:#6d0c13; --burgundy-2:#a01f24; --maroon:#4a1a1c; --gold:#ffde59; --amber:#ffbe55;
+    --gold-grad:linear-gradient(135deg,#ffe98a 0%,#ffde59 45%,#ffbe55 100%);
+    --wine-grad:linear-gradient(135deg,#7a0e17 0%,#3a0508 100%);
+  }
+  /* ---------- ธีม A: เข้มหรู ---------- */
+  body[data-theme="a"]{
+    --bg:#160709; --bg-img:radial-gradient(120% 60% at 50% 0%, #5a0b12 0%, #22080a 55%, #160709 100%);
+    --ink:#f7ecd6; --muted:#b99b8a; --card:rgba(255,255,255,.035); --card-line:rgba(255,222,89,.16);
+    --card-hover:rgba(255,222,89,.07); --head-ink:var(--gold); --rule:rgba(255,222,89,.35);
+    --open-bg:var(--gold-grad); --open-ink:#4a0a0f; --copy-ink:var(--gold); --copy-line:rgba(255,222,89,.45);
+    --input-bg:rgba(255,255,255,.05); --input-line:rgba(255,222,89,.2); --sheet:#260b0d;
+    --header-bg:transparent; --title-ink:var(--gold); --sub-ink:#e9d6b3;
+  }
+  /* ---------- ธีม B: ครีมงาช้าง ---------- */
+  body[data-theme="b"]{
+    --bg:#fbf6ec; --bg-img:linear-gradient(#fbf6ec,#f6eedd);
+    --ink:#3a1013; --muted:#8a6a5e; --card:#fffdf8; --card-line:#ecdcc0;
+    --card-hover:#fff6df; --head-ink:var(--burgundy); --rule:#d9b979;
+    --open-bg:var(--wine-grad); --open-ink:var(--gold); --copy-ink:var(--burgundy); --copy-line:#d9b979;
+    --input-bg:#fff; --input-line:#ecdcc0; --sheet:#fffaf0;
+    --header-bg:var(--wine-grad); --title-ink:var(--gold); --sub-ink:#f3dcc0;
+  }
+  /* ---------- ธีม C: เบอร์กันดีสด ---------- */
+  body[data-theme="c"]{
+    --bg:#6d0c13; --bg-img:linear-gradient(170deg,#8a1219 0%,#6d0c13 40%,#4a1a1c 100%);
+    --ink:#3a1013; --muted:#f0cfa8; --card:#fff8ea; --card-line:transparent;
+    --card-hover:#fff1cf; --head-ink:var(--gold); --rule:rgba(255,222,89,.45);
+    --open-bg:var(--wine-grad); --open-ink:var(--gold); --copy-ink:var(--burgundy); --copy-line:#e3c48a;
+    --input-bg:rgba(255,255,255,.1); --input-line:rgba(255,222,89,.35); --sheet:#fff8ea;
+    --header-bg:transparent; --title-ink:var(--gold); --sub-ink:#ffe9b8;
   }
   *{box-sizing:border-box}
-  body{
-    margin:0; font-family:'Prompt',system-ui,sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased;
-    background:var(--bg);
-    background-image:
-      radial-gradient(circle at 0% 0%, #fde2ea 0, transparent 40%),
-      radial-gradient(circle at 100% 30%, #e0f3ec 0, transparent 38%),
-      radial-gradient(circle at 0% 80%, #e6e2fb 0, transparent 40%);
-    background-attachment:fixed; min-height:100vh;
-  }
-  header{
-    background:linear-gradient(120deg,#ffd6e0 0%,#e3d7ff 50%,#cdeee3 100%);
-    padding:30px 20px 26px; text-align:center; border-radius:0 0 28px 28px;
-  }
-  header h1{margin:0; font-size:1.65rem; font-weight:600; color:#4a3f63; letter-spacing:.5px}
-  header p{margin:4px 0 0; font-size:.88rem; color:#6f6585}
-  main{max-width:640px; margin:0 auto; padding:18px 14px 110px}
-  .search{width:100%; padding:12px 16px; font:inherit; font-size:1rem; border:1px solid var(--line); border-radius:14px; background:#fff; color:var(--ink)}
-  .search:focus, .field input:focus, .field select:focus{outline:2px solid var(--accent); border-color:transparent}
-
-  /* สีประจำหมวด: ตั้งผ่าน --c (พื้นอ่อน), --d (ปุ่ม), --t (ตัวอักษรเข้ม) */
-  section{--c:#fde4ec; --d:#f7b8cb; --t:#8a2f51}
-  h2{font-size:.95rem; font-weight:500; margin:24px 2px 10px; display:flex; align-items:center; gap:8px; color:var(--t)}
-  h2 .dot{width:10px; height:10px; border-radius:50%; background:var(--d)}
-  h2::after{content:""; flex:1; height:2px; border-radius:2px; background:var(--c)}
-  .item{
-    background:var(--card); border:1.5px solid var(--c); border-left:6px solid var(--d);
-    border-radius:16px; padding:13px 14px; margin-bottom:10px; display:flex; align-items:center; gap:10px;
-    box-shadow:0 2px 8px rgba(120,100,140,.06);
-  }
-  .item.custom{border-style:dashed; border-left-style:solid}
-  .title{flex:1; font-size:1.02rem; font-weight:500; line-height:1.35}
-  .tag{display:inline-block; font-size:.72rem; font-weight:400; color:var(--t); background:var(--c); border-radius:6px; padding:1px 6px; margin-left:4px; vertical-align:2px}
+  body{margin:0; font-family:'Anuphan',system-ui,sans-serif; font-weight:400; color:var(--ink);
+    background:var(--bg); background-image:var(--bg-img); background-attachment:fixed; min-height:100vh; -webkit-font-smoothing:antialiased}
+  header{background:var(--header-bg); text-align:center; padding:38px 20px 30px}
+  body[data-theme="b"] header{border-bottom:3px solid var(--gold)}
+  .brand{font-family:'Bodoni Moda',serif; font-weight:600; font-size:2.9rem; line-height:1; letter-spacing:2px;
+    background:var(--gold-grad); -webkit-background-clip:text; background-clip:text; color:transparent}
+  .eyebrow{font-family:'Bodoni Moda',serif; font-size:.78rem; letter-spacing:.42em; color:var(--sub-ink); margin-top:10px; text-transform:uppercase}
+  .orn{display:flex; align-items:center; justify-content:center; gap:10px; margin:14px auto 10px; max-width:220px}
+  .orn::before,.orn::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--gold))}
+  .orn::after{background:linear-gradient(90deg,var(--gold),transparent)}
+  .orn i{width:6px; height:6px; background:var(--gold); transform:rotate(45deg)}
+  header h1{margin:0; font-size:1.35rem; font-weight:500; color:var(--sub-ink); letter-spacing:.5px}
+  main{max-width:640px; margin:0 auto; padding:18px 16px 120px}
+  .search{width:100%; padding:13px 16px; font:inherit; font-size:1rem; color:var(--ink);
+    background:var(--input-bg); border:1px solid var(--input-line); border-radius:999px}
+  body[data-theme="c"] .search{color:#fff}
+  .search::placeholder{color:var(--muted)}
+  .search:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(255,222,89,.18)}
+  h2{font-size:.92rem; font-weight:600; letter-spacing:.06em; color:var(--head-ink); margin:28px 2px 12px; display:flex; align-items:center; gap:12px}
+  h2::after{content:""; flex:1; height:1px; background:var(--rule)}
+  h2 .no{font-family:'Bodoni Moda',serif; font-size:1.1rem; font-weight:500; opacity:.85}
+  .item{background:var(--card); border:1px solid var(--card-line); border-radius:14px; padding:14px 14px 14px 18px;
+    margin-bottom:10px; display:flex; align-items:center; gap:10px; position:relative; transition:background .2s}
+  body[data-theme="b"] .item{box-shadow:0 2px 10px rgba(109,12,19,.05)}
+  body[data-theme="c"] .item{box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .item::before{content:""; position:absolute; left:0; top:14px; bottom:14px; width:3px; border-radius:0 3px 3px 0; background:var(--gold-grad)}
+  .item.custom{border-style:dashed; border-color:var(--copy-line)}
+  .title{flex:1; font-size:1.03rem; font-weight:500; line-height:1.4}
+  .tag{display:inline-block; font-size:.7rem; font-weight:500; color:var(--copy-ink); border:1px solid var(--copy-line); border-radius:6px; padding:0 6px; margin-left:6px; vertical-align:2px}
   .btns{display:flex; gap:6px; flex-shrink:0}
-  a.open, button{font:inherit; font-size:.95rem; border-radius:12px; padding:9px 16px; text-decoration:none; cursor:pointer; white-space:nowrap; border:none}
-  a.open{background:var(--d); color:var(--t); font-weight:600}
-  .copy{background:var(--c); color:var(--t)}
-  .copy.done{background:#d9f2e3; color:#2c6b47}
-  .del{background:none; color:#c0566b; padding:9px 6px; font-size:.85rem}
-  .primary{background:var(--accent); color:var(--accent-ink); font-weight:600}
-  .ghost{background:#f1ecf8; color:#5d4d86}
+  a.open, a.fab, button{font:inherit; font-size:.93rem; border-radius:999px; padding:9px 18px; text-decoration:none; cursor:pointer; white-space:nowrap; border:none}
+  a.open{background:var(--open-bg); color:var(--open-ink); font-weight:600; box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  .copy{background:transparent; color:var(--copy-ink); border:1px solid var(--copy-line)}
+  .copy.done{background:#e7f5ea; color:#256b3e; border-color:#9fd3ad}
+  .del{background:none; color:#e07a6f; padding:9px 6px; font-size:.85rem}
+  body[data-theme="b"] .del, body[data-theme="c"] .del{color:var(--burgundy-2)}
+  .primary{background:var(--gold-grad); color:#4a0a0f; font-weight:600}
+  .ghost{background:transparent; color:var(--head-ink); border:1px solid var(--rule)}
   .empty{text-align:center; color:var(--muted); padding:30px 0; display:none}
-
-  .fab{position:fixed; right:18px; bottom:22px; z-index:5; padding:14px 20px; border-radius:30px; font-size:1rem; box-shadow:0 6px 18px rgba(120,95,180,.28)}
-  .tools{text-align:center; margin-top:26px}
-  .tools button{font-size:.85rem; padding:8px 14px}
-  .hint{font-size:.8rem; color:var(--muted); margin-top:8px; line-height:1.5}
-
-  .overlay{position:fixed; inset:0; background:rgba(70,60,90,.35); display:none; align-items:flex-end; justify-content:center; z-index:10}
+  .fab{position:fixed; right:18px; bottom:22px; z-index:5; padding:14px 22px; font-size:1rem;
+    background:var(--wine-grad); color:var(--gold); border:1px solid rgba(255,222,89,.55); box-shadow:0 8px 22px rgba(40,0,5,.4)}
+  .tools{text-align:center; margin-top:30px}
+  .tools button{font-size:.85rem; padding:8px 16px}
+  .hint{font-size:.8rem; color:var(--muted); margin-top:10px; line-height:1.6}
+  .overlay{position:fixed; inset:0; background:rgba(20,4,6,.6); display:none; align-items:flex-end; justify-content:center; z-index:10}
   .overlay.show{display:flex}
-  .sheet{background:#fff; width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:22px 18px 26px}
-  @media (min-width:600px){ .overlay{align-items:center} .sheet{border-radius:22px} }
-  .sheet h3{margin:0 0 14px; font-size:1.15rem; font-weight:600; color:#4a3f63}
+  .sheet{background:var(--sheet); color:var(--ink); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:24px 18px 26px; border-top:2px solid var(--gold)}
+  body[data-theme="c"] .sheet{color:#3a1013}
+  @media (min-width:600px){ .overlay{align-items:center} .sheet{border-radius:22px; border:1px solid var(--rule)} }
+  .sheet h3{margin:0 0 16px; font-size:1.15rem; font-weight:600; color:var(--burgundy)}
+  body[data-theme="a"] .sheet h3{color:var(--gold)}
   .field{margin-bottom:12px}
-  .field label{display:block; font-size:.88rem; color:var(--muted); margin-bottom:4px}
-  .field input[type=text], .field input[type=url], .field select{width:100%; padding:11px 12px; font:inherit; font-size:1rem; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--ink)}
+  .field label{display:block; font-size:.86rem; color:var(--muted); margin-bottom:4px}
+  body[data-theme="c"] .field label{color:#8a6a5e}
+  .field input[type=text], .field input[type=url], .field select{width:100%; padding:11px 12px; font:inherit; font-size:1rem; color:inherit;
+    background:var(--input-bg); border:1px solid var(--input-line); border-radius:12px}
+  body[data-theme="c"] .field input, body[data-theme="c"] .field select{background:#fff; border-color:#e3c48a}
+  .field select option{color:#3a1013}
+  .field input:focus, .field select:focus{outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(255,222,89,.18)}
   .check{display:flex; align-items:center; gap:8px; font-size:.95rem; margin:4px 0 16px}
-  .check input{width:18px; height:18px; accent-color:#a58be6}
-  .err{color:#c0566b; font-size:.85rem; min-height:1.2em; margin:-4px 0 8px}
+  .check input{width:18px; height:18px; accent-color:#a01f24}
+  .err{color:#e07a6f; font-size:.85rem; min-height:1.2em; margin:-4px 0 8px}
   .actions{display:flex; gap:8px; justify-content:flex-end}
-  .toast{position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#5d4d86; color:#fff; padding:10px 16px; border-radius:12px; font-size:.9rem; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; max-width:90%; text-align:center}
+  .actions .ghost{color:inherit}
+  .toast{position:fixed; left:50%; bottom:92px; transform:translateX(-50%); background:#2a0a0d; color:var(--gold); border:1px solid rgba(255,222,89,.4);
+    padding:10px 18px; border-radius:999px; font-size:.9rem; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; max-width:90%; text-align:center}
   .toast.show{opacity:1}
-  @media (hover:hover){ a.open:hover, .primary:hover, .copy:hover, .ghost:hover{filter:brightness(.95)} }
+  @media (hover:hover){ .item:hover{background:var(--card-hover)} a.open:hover, .primary:hover, .fab:hover{filter:brightness(1.07)} }
 </style>
 </head>
-<body>
+<body data-theme="b">
 <header>
+  <div class="brand">LH</div>
+  <div class="eyebrow">Program Menu</div>
+  <div class="orn"><i></i></div>
   <h1>สรุปโปรแกรม</h1>
-  <p>LH หลอมทอง</p>
 </header>
 
 <main>
-  <input class="search" id="q" type="search" placeholder="🔍 ค้นหาโปรแกรม...">
+  <input class="search" id="q" type="search" placeholder="ค้นหาโปรแกรม...">
   <div id="list"></div>
   <div class="empty" id="empty">ไม่พบรายการที่ค้นหา</div>
 
@@ -151,16 +188,6 @@
   ];
   // ======================================================================
 
-  // สีพาสเทลประจำหมวด วนตามลำดับ: [พื้นอ่อน, ปุ่ม, ตัวอักษร]
-  const PALETTE = [
-    ["#fde4ec","#f9bfd2","#8a2f51"], // ชมพู
-    ["#e9e3fc","#cdbff5","#4b3a86"], // ม่วงลาเวนเดอร์
-    ["#dcf3ea","#a9e2cc","#215e48"], // เขียวมิ้นต์
-    ["#fff0d9","#ffd59e","#7a4a0e"], // พีช
-    ["#dcecfb","#aed0f3","#1f4d7a"], // ฟ้า
-    ["#fbf6cf","#f1e48f","#6a5d0c"], // เหลืองอ่อน
-  ];
-
   const KEY = "lh-menu-custom-v1";
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -181,17 +208,16 @@
 
   function render(){
     $("list").innerHTML = merged().map((sec, si) => {
-      const [c, d, t] = PALETTE[si % PALETTE.length];
       return `
-      <section style="--c:${c};--d:${d};--t:${t}">
-        <h2><span class="dot"></span>${esc(sec.name)}</h2>
+      <section>
+        <h2><span class="no">${String(si + 1).padStart(2, "0")}</span>${esc(sec.name)}</h2>
         ${sec.items.map(it => `
           <div class="item${it.customIdx !== undefined ? " custom" : ""}" data-t="${esc(it.title.toLowerCase())}">
             <div class="title">${esc(it.title)}${it.customIdx !== undefined ? '<span class="tag">เพิ่มเอง</span>' : ""}</div>
             <div class="btns">
               ${it.customIdx !== undefined ? `<button class="del" data-del="${it.customIdx}">ลบ</button>` : ""}
               ${it.share ? `<button class="copy" data-url="${esc(it.url)}">คัดลอก</button>` : ""}
-              <a class="open" href="${esc(it.url)}" target="_blank" rel="noopener">เปิด</a>
+              <a class="open" href="${esc(it.url)}" target="_blank" rel="noopener">เปิด ›</a>
             </div>
           </div>`).join("")}
       </section>`;
