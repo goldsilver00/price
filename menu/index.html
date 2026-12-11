@@ -204,6 +204,13 @@
   function loadCustom(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
   function saveCustom(arr){ try { localStorage.setItem(KEY, JSON.stringify(arr)); return true; } catch(e){ return false; } }
   let custom = loadCustom();
+  // ลิงก์ที่เคยเพิ่มเองในเครื่อง แต่ตอนนี้มีอยู่ในรายการหลักแล้ว → ลบออกจากเครื่องอัตโนมัติ (กันรายการซ้ำ/เส้นประค้าง)
+  (function pruneCustom(){
+    const norm = u => String(u||"").trim().replace(/\/+$/,"").toLowerCase();
+    const base = new Set(SECTIONS.flatMap(s => s.items.map(i => norm(i.url))));
+    const kept = custom.filter(c => !base.has(norm(c.url)));
+    if (kept.length !== custom.length){ custom = kept; saveCustom(custom); }
+  })();
 
   function merged(){
     const secs = SECTIONS.map(s => ({ name: s.name, items: s.items.map(i => ({...i})) }));
