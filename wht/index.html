@@ -399,9 +399,21 @@ function sheet(doc,copy){
   </div>
  </div>`;
 }
+/* ---------- ย่อตัวอักษรอัตโนมัติเมื่อข้อความยาวเกินช่อง ---------- */
+function fitText(root){
+  root.querySelectorAll('.sheet .f, .sheet .tid, .sheet .wrd, .sheet table.inc td').forEach(el=>{
+    el.style.fontSize='';el.style.whiteSpace='';el.style.lineHeight='';
+    if(el.scrollWidth<=el.clientWidth+1)return;
+    let fs=parseFloat(getComputedStyle(el).fontSize);const min=fs*0.6;
+    while(el.scrollWidth>el.clientWidth+1&&fs>min){fs-=0.25;el.style.fontSize=fs+'px'}
+    // ยังยาวเกิน (เช่นที่อยู่ยาวมาก) → ให้ขึ้น 2 บรรทัด ด้วยตัวอักษรขนาดเล็ก
+    if(el.scrollWidth>el.clientWidth+1&&el.classList.contains('f')){el.style.whiteSpace='normal';el.style.lineHeight='1.1'}
+  });
+}
 function printDoc(doc,copies){
   if(!copies.length){toast('ยังไม่ได้เลือกฉบับที่จะพิมพ์');return}
-  $('#printArea').innerHTML=copies.map(c=>sheet(doc,c)).join('');
+  const pa=$('#printArea');pa.innerHTML=copies.map(c=>sheet(doc,c)).join('');
+  pa.style.cssText='display:block;position:absolute;left:-10000px;top:0';fitText(pa);pa.style.cssText='';
   setTimeout(()=>{window.print()},150);
 }
 
@@ -458,6 +470,7 @@ function refresh(){
   readForm();const T=totals(cur);$('#sumAmt').textContent=fmt(T.a);$('#sumTax').textContent=fmt(T.t);
   $('#wordsHint').textContent='ตัวอักษร: '+bahtText(T.t);
   $('#pv').innerHTML=sheet(snap(cur),+$('#pvCopy').value);
+  fitText($('#pv'));
 }
 $('#lineBody').addEventListener('input',e=>{
   const tr=e.target.closest('tr'),i=+tr.dataset.i,k=e.target.dataset.k,l=cur.lines[i];l[k]=e.target.value;
