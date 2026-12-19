@@ -1,4 +1,4 @@
-18 ธ.ค. 2569  fx 34.06 (open.er-api.com Fri, 18 Dec 2026 00:02:31 +0000)
-platinum: 1148 baht/g
-palladium: 783 baht/g
-rhodium: 5223 baht/g
+19 ธ.ค. 2569  fx 34.22 (open.er-api.com Sat, 19 Dec 2026 00:02:31 +0000)
+platinum: 1169 baht/g
+palladium: 800 baht/g
+rhodium: 5248 baht/g
