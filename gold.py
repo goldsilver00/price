@@ -11,11 +11,20 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 num = lambda s: float(str(s).replace(",", ""))
 
 
+def opt(s):
+    """A number if the source gave one, else None (ornament prices and the change are extras)."""
+    try:
+        return float(str(s).replace(",", "").replace("+", ""))
+    except (TypeError, ValueError):
+        return None
+
+
 def from_gta():
     d = requests.get("https://www.goldtraders.or.th/api/GoldPrices/Latest?readjson=false", headers=UA, timeout=20).json()
     t = d["asTime"]  # 2026-10-23T16:42:00
     return {"barBuy": float(d["bL_BuyPrice"]), "barSell": float(d["bL_SellPrice"]), "seq": d.get("seq"),
-            "date": f"{int(t[8:10])}/{int(t[5:7])}/{int(t[:4]) + 543}", "time": t[11:16], "source": "goldtraders.or.th"}
+            "date": f"{int(t[8:10])}/{int(t[5:7])}/{int(t[:4]) + 543}", "time": t[11:16], "source": "goldtraders.or.th",
+            "ornBuy": opt(d.get("oM965_BuyPrice")), "ornSell": opt(d.get("oM965_SellPrice")), "change": opt(d.get("bL_ChangePrice"))}
 
 
 def from_mirror():
@@ -25,7 +34,9 @@ def from_mirror():
     dd, mm, yy = d["update_date"].split("/")
     return {"barBuy": num(d["price"]["gold_bar"]["buy"]), "barSell": num(d["price"]["gold_bar"]["sell"]),
             "seq": int(seq.group(1)) if seq else None, "date": f"{int(dd)}/{int(mm)}/{yy}",
-            "time": tm.group(1) if tm else "", "source": "api.chnwt.dev (สมาคมค้าทองคำ)"}
+            "time": tm.group(1) if tm else "", "source": "api.chnwt.dev (สมาคมค้าทองคำ)",
+            "ornBuy": opt((d["price"].get("gold") or {}).get("buy")), "ornSell": opt((d["price"].get("gold") or {}).get("sell")),
+            "change": opt((d["price"].get("change") or {}).get("compare_previous"))}
 
 
 def main():
