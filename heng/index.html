@@ -244,6 +244,8 @@ main{margin-top:0;gap:calc(var(--u)*8)}
 const BUY_CUT = 0.05;      /* หัก 5% ตอนรับซื้อ */
 const PER_GRAM = 0.0656;   /* ตัวคูณต่อกรัม */
 const WEIGHTS = [ /* baht = น้ำหนักเป็นบาท (ถ้าเป็นกรัม ใส่ g แทน) · fee = ค่ากำเหน็จเริ่มต้น */
+  {name:"0.3 กรัม",  g:0.3,      fee:350},
+  {name:"0.5 กรัม",  g:0.5,      fee:350},
   {name:"0.6 กรัม",  g:0.6,      fee:350},
   {name:"1 กรัม",    g:1,        fee:400},
   {name:"ครึ่งสลึง", baht:1/8,   fee:500},
@@ -254,6 +256,8 @@ const WEIGHTS = [ /* baht = น้ำหนักเป็นบาท (ถ้�
   {name:"6 สลึง",    baht:3/2,   fee:1500},
   {name:"2 บาท",     baht:2,     fee:2000},
   {name:"3 บาท",     baht:3,     fee:2700},
+  {name:"4 บาท",     baht:4,     fee:3600},
+  {name:"5 บาท",     baht:5,     fee:4500},
 ];
 const part   = w => w.baht != null ? w.baht : w.g * PER_GRAM;                     /* สัดส่วนต่อ 1 บาททอง */
 const sellOf = (w, barSell) => Math.ceil(barSell * part(w) + w.fee);               /* ปัดเศษสตางค์ขึ้นเป็นบาท */
@@ -269,8 +273,8 @@ const bust = u => u + (u.includes("?") ? "&" : "?") + "t=" + Date.now();
 async function getText(u){ const r = await fetch(bust(u), {cache:"no-store"}); if (!r.ok) throw new Error(r.status); return r.text(); }
 const setNum = (el, v) => { if (!el) return; el.textContent = v > 0 ? fmt(v) : "–"; el.classList.remove("skeleton"); };
 
-let shown = null, pick = 3;
-try { const r = localStorage.getItem("heng_w"); const v = Number(r); if (r !== null && r !== "" && v >= 0 && v < WEIGHTS.length) pick = v; } catch(e){}
+let shown = null, pick = 5;   /* ค่าเริ่มต้น = 1 สลึง */
+try { const r = localStorage.getItem("heng_w_v2"); const v = Number(r); if (r !== null && r !== "" && v >= 0 && v < WEIGHTS.length) pick = v; } catch(e){}
 /* ลำดับจากเบาไปหนัก */
 const ORDER = WEIGHTS.map((w, i) => i).sort((a, b) => sizeOf(WEIGHTS[a]) - sizeOf(WEIGHTS[b]));
 const PICKER = "a";
@@ -289,13 +293,13 @@ function drawPicker(){
   }
 }
 let pick2 = WEIGHTS.findIndex(w => w.name === "1 บาท");
-try { const r = localStorage.getItem("heng_w2"); const v = Number(r); if (r !== null && r !== "" && v >= 0 && v < WEIGHTS.length) pick2 = v; } catch(e){}
+try { const r = localStorage.getItem("heng_w2_v2"); const v = Number(r); if (r !== null && r !== "" && v >= 0 && v < WEIGHTS.length) pick2 = v; } catch(e){}
 $("wsel2").innerHTML = ORDER.map(i => `<option value="${i}">${WEIGHTS[i].name}</option>`).join("");
 $("wsel2").value = String(pick2);
-$("wsel2").addEventListener("change", e => { pick2 = Number(e.target.value); try { localStorage.setItem("heng_w2", pick2); } catch(_){} renderTotal(); });
+$("wsel2").addEventListener("change", e => { pick2 = Number(e.target.value); try { localStorage.setItem("heng_w2_v2", pick2); } catch(_){} renderTotal(); });
 function choose(i){
   pick = i;
-  try { localStorage.setItem("heng_w", pick); } catch(e){}
+  try { localStorage.setItem("heng_w_v2", pick); } catch(e){}
   drawPicker(); renderTotal();
 }
 $("picker").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) choose(Number(b.dataset.i)); });
