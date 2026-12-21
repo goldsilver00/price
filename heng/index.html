@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#b3141b">
+<meta name="theme-color" content="#f9f1e6">
 <title>ราคาทองวันนี้ · ห้างทองเหลี่ยงเฮง</title>
 <meta name="description" content="ราคาทองรูปพรรณรวมค่ากำเหน็จทุกน้ำหนัก และราคาทองตามประกาศสมาคมค้าทองคำ อัปเดตอัตโนมัติ">
 <meta property="og:title" content="ราคาทองวันนี้ · ห้างทองเหลี่ยงเฮง">
@@ -13,16 +13,16 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=Public+Sans:wght@700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=Public+Sans:wght@700;800&family=Playfair+Display:wght@700;800;900&display=swap">
 <style>
 :root{
   --burgundy:#b3141b; --wine:#6e1014; --red:#ec2027; --gold:#f7c815; --amber:#f26f24;
   --paper:#fff8ef; --card:#ffffff; --ink:#2a1214; --muted:#7a6264; --line:#f0e2d2;
   --up:#1f8a4c; --down:#c62828;
   color-scheme:light;
-  --u: min(calc(100vw / 375), calc(100vh / 680), 1.25px);
+  --u: min(calc(100vw / 375), calc(100vh / 705), 1.25px);
 }
-@supports (height:100dvh){ :root{ --u: min(calc(100vw / 375), calc(100dvh / 680), 1.25px); } }
+@supports (height:100dvh){ :root{ --u: min(calc(100vw / 375), calc(100dvh / 705), 1.25px); } }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;-webkit-text-size-adjust:100%}
 body{background:var(--paper);color:var(--ink);font-family:"Anuphan","Public Sans",Tahoma,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;align-items:center}
@@ -125,6 +125,50 @@ main{justify-content:space-between}
 .skeleton{color:transparent!important;background:linear-gradient(90deg,#f1e9df,#f9f4ee,#f1e9df);background-size:200% 100%;border-radius:calc(var(--u)*6);animation:sh 1.2s infinite linear}
 @keyframes sh{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.live,.skeleton{animation:none}}
+
+/* ===== ivory · maroon · gold line (from the reference) ===== */
+:root{--maroon:#6e1018; --maroon2:#8e1b24; --deep:#3a0d12; --ink:#3a0d12; --muted:#7b6460; --line:#ecd9c4; --goldl:#d8b47a;
+  --burgundy:#7e121b; --wine:#4a1418; --paper:#f8efe4}
+body{background:radial-gradient(120% 50% at 50% 0%,#fdf8f1 0%,rgba(253,248,241,0) 70%),linear-gradient(180deg,#f9f1e6 0%,#f3e6d6 100%)}
+body::before{display:none}
+.num{font-family:"Playfair Display","Public Sans",serif;font-weight:800;letter-spacing:0}
+header{color:var(--maroon);background:transparent;padding-bottom:calc(var(--u)*16);position:relative}
+header::after{content:"";position:absolute;left:calc(var(--u)*-10);right:calc(var(--u)*-10);bottom:calc(var(--u)*3);height:calc(var(--u)*14);
+  border-bottom:calc(var(--u)*1.6) solid transparent;border-image:linear-gradient(90deg,rgba(216,160,140,0),#d9a08c 20%,#e9cfa0 60%,rgba(216,180,122,0)) 1;
+  border-radius:0 0 50% 50%/0 0 100% 100%;transform:rotate(-1.2deg)}
+.logo{background:#fff;box-shadow:0 0 0 calc(var(--u)*2.5) #e3c48a,0 calc(var(--u)*6) calc(var(--u)*14) rgba(110,16,24,.15)}
+.brand h1{color:var(--maroon);font-size:calc(var(--u)*21)}
+.brand h1 b{color:var(--maroon)}
+.brand p{color:var(--muted)}
+.clock{color:var(--muted);border-left:1px solid #e0c9b5;padding-left:calc(var(--u)*12)}
+.clock .num{color:var(--deep);font-family:"Public Sans","Anuphan",sans-serif;font-weight:800}
+main{margin-top:0;gap:calc(var(--u)*8)}
+.result .p .num,.buy-mode .result .p .num{line-height:1.12}
+.card{background:linear-gradient(170deg,#fffdf9 0%,#fbf3e8 100%);border:1px solid #ead7bd;box-shadow:inset 0 1px 0 #fff,0 calc(var(--u)*6) calc(var(--u)*16) rgba(110,60,30,.06)}
+.ann .seq{background:linear-gradient(160deg,#8e1b24,#5e0d14);box-shadow:0 calc(var(--u)*3) calc(var(--u)*8) rgba(110,16,24,.25)}
+.ann .seq .num{color:#f4d89a;font-family:"Playfair Display",serif}
+.ann .when{color:var(--deep)}
+.chg .num{font-family:"Public Sans",sans-serif}
+.box.bar{border:1px solid #e3c896;border-top:1px solid #e3c896}
+.box h3{color:var(--deep)}
+.cols2 .num{font-size:calc(var(--u)*33)}
+.cols2 .c:first-child .num{color:var(--deep)}
+.cols2 .c:last-child .num{color:var(--maroon2)}
+.cols2 .c + .c{border-left:1px solid #ead7bd}
+.tabs{background:linear-gradient(180deg,#f6e4dc,#f1dcd2);border:1px solid #ecd2c6}
+.tabs button{color:var(--wine)}
+.tabs button[aria-selected="true"],.tabs button#tabBuy[aria-selected="true"]{background:linear-gradient(170deg,#8e1b24 0%,#5e0d14 100%);color:#fff;
+  box-shadow:0 0 0 calc(var(--u)*1.5) #e0b9a0,0 calc(var(--u)*6) calc(var(--u)*14) rgba(94,13,20,.3)}
+.dd select{background:linear-gradient(180deg,#fdf6f1,#f8ebe3);border:1px solid #e6cbbd;color:var(--deep)}
+.dd::after{border-color:var(--maroon2);border-width:0 2px 2px 0}
+.pickc h2{color:var(--deep)}
+.result{border:1.5px solid #e2c27e;background:radial-gradient(120% 90% at 80% 0%,#fff8e8 0%,rgba(255,248,232,0) 60%),linear-gradient(170deg,#fdf5e6 0%,#f7ead2 100%)}
+.tag,.buy-mode .tag{background:linear-gradient(170deg,#7e121b,#4e0b11);font-size:calc(var(--u)*13)}
+.result .w{color:var(--muted)}
+.result .w b{color:var(--maroon)}
+.result .p .num,.buy-mode .result .p .num{font-size:calc(var(--u)*60);color:transparent;background:linear-gradient(180deg,#8e1b24 0%,#3a0d12 100%);-webkit-background-clip:text;background-clip:text}
+.result .p span:last-child{color:var(--wine)}
+.warn{border:1px solid #e9b9b9;background:linear-gradient(180deg,#fcebe9,#f8dfdc);color:var(--maroon2)}
 </style>
 </head>
 <body>
