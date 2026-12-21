@@ -91,13 +91,13 @@ main{position:relative;z-index:1;flex:1;min-height:0;margin-top:calc(var(--u)*-3
 .tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;background:#f6e6d8;border-radius:999px;padding:calc(var(--u)*4)}
 .tabs button{appearance:none;border:0;background:transparent;border-radius:999px;height:calc(var(--u)*42);font:700 calc(var(--u)*15) "Anuphan",sans-serif;color:var(--muted);cursor:pointer}
 .tabs button[aria-selected="true"]{background:linear-gradient(150deg,#ec2027,#b3141b);color:#fff;box-shadow:0 calc(var(--u)*4) calc(var(--u)*10) rgba(179,20,27,.28)}
-.tabs button#tabBuy[aria-selected="true"]{background:linear-gradient(150deg,#8a1a1f,#5a0d11)}
+.tabs button#tabBuy[aria-selected="true"]{background:linear-gradient(150deg,#3a2224,#1f1112)}
 .tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 /* total */
 .result{flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(var(--u)*14) calc(var(--u)*16) calc(var(--u)*16);
   border:1px solid rgba(247,200,21,.8);background:linear-gradient(160deg,#fff3cf 0%,#ffffff 70%)}
 .tag{display:inline-block;font:700 calc(var(--u)*12) "Anuphan",sans-serif;border-radius:999px;padding:calc(var(--u)*3) calc(var(--u)*12);background:linear-gradient(135deg,#ec2027,#f26f24);color:#fff}
-.buy-mode .tag{background:var(--wine)}
+.buy-mode .tag{background:#2a1214}
 .result .w{margin-top:calc(var(--u)*8);font:600 calc(var(--u)*13.5) "Anuphan",sans-serif;color:var(--muted)}
 .result .w b{color:var(--wine)}
 .result .p{display:flex;align-items:baseline;gap:calc(var(--u)*6);margin-top:calc(var(--u)*2)}
@@ -118,7 +118,8 @@ main{justify-content:space-between}
 .cols2 .c + .c{border-left:1px dashed var(--line);padding-left:calc(var(--u)*16)}
 .cols2 .c span:first-child{font:600 calc(var(--u)*12) "Anuphan",sans-serif;color:var(--muted)}
 .cols2 .num{font-size:calc(var(--u)*28);line-height:1.15}
-.cols2 .c:first-child .num{color:var(--burgundy)}
+.cols2 .c:first-child .num{color:var(--ink)}
+.cols2 .c:last-child .num{color:var(--burgundy)}
 
 .note{flex:none;margin:0;text-align:center;font:500 calc(var(--u)*10.5)/1.4 "Anuphan",sans-serif;color:var(--muted)}
 .skeleton{color:transparent!important;background:linear-gradient(90deg,#f1e9df,#f9f4ee,#f1e9df);background-size:200% 100%;border-radius:calc(var(--u)*6);animation:sh 1.2s infinite linear}
@@ -151,8 +152,8 @@ main{justify-content:space-between}
     </section>
 
     <nav class="tabs" role="tablist" aria-label="เลือกดูราคา">
-      <button type="button" role="tab" id="tabSell" data-mode="sell" aria-selected="true">ราคาขาย</button>
-      <button type="button" role="tab" id="tabBuy" data-mode="buy" aria-selected="false">ราคารับซื้อ</button>
+      <button type="button" role="tab" id="tabBuy" data-mode="buy" aria-selected="true">ราคารับซื้อ</button>
+      <button type="button" role="tab" id="tabSell" data-mode="sell" aria-selected="false">ราคาขาย</button>
     </nav>
 
     <section class="card pickc" id="pickc">
@@ -161,7 +162,7 @@ main{justify-content:space-between}
     </section>
 
     <section class="card result" aria-live="polite">
-      <span class="tag" id="rTag">ราคาขาย · รวมค่ากำเหน็จเริ่มต้น</span>
+      <span class="tag" id="rTag">ราคารับซื้อ · ร้านรับซื้อคืน</span>
       <div class="w">ทองรูปพรรณ 96.5% · น้ำหนัก <b id="wName">1 สลึง</b></div>
       <div class="p"><span class="num skeleton" id="total">00,000</span><span>บาท</span></div>
     </section>
@@ -233,7 +234,7 @@ $("picker").addEventListener("click", e => { const b = e.target.closest("button[
 $("picker").addEventListener("change", e => { if (e.target.id === "wsel") choose(Number(e.target.value)); });
 if (PICKER === "c") document.querySelector(".pickc h2").textContent = "ราคาทองรูปพรรณตามน้ำหนัก";
 drawPicker();
-let mode = location.hash === "#buy" ? "buy" : "sell";
+let mode = location.hash === "#sell" ? "sell" : "buy";   /* เปิดมาหน้ารับซื้อก่อน */
 const WARN = {
   sell: "ราคาที่แสดงรวมค่ากำเหน็จเริ่มต้นเท่านั้น<br>ราคาจริงขึ้นอยู่กับแบบและลายทองที่เลือกค่ะ",
   buy:  "ทั้งนี้เป็นเพียงราคาประเมินเบื้องต้น ราคาจริงขึ้นอยู่กับ<br>น้ำหนักและเปอร์เซ็นต์ทองที่ตรวจสอบได้ค่ะ",
@@ -245,7 +246,7 @@ function setMode(m){
   $("tabBuy").setAttribute("aria-selected", m === "buy");
   $("rTag").textContent = m === "sell" ? "ราคาขาย · รวมค่ากำเหน็จเริ่มต้น" : "ราคารับซื้อ · ร้านรับซื้อคืน";
   $("warn").innerHTML = WARN[m];
-  try { history.replaceState(null, "", m === "buy" ? "#buy" : location.pathname + location.search); } catch(e){}
+  try { history.replaceState(null, "", m === "sell" ? "#sell" : location.pathname + location.search); } catch(e){}
   renderTotal();
 }
 document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode); });
