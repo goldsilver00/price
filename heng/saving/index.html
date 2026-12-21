@@ -11,27 +11,40 @@
 <meta property="og:image" content="https://goldsilver00.github.io/price/heng/saving/saving.jpg">
 <link rel="icon" href="../icon.png">
 <link rel="apple-touch-icon" href="../icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@600;700&family=Public+Sans:wght@800&display=swap">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0}
 body{min-height:100vh;background:#f7efe4;font-family:"Anuphan",Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center}
 .wrap{width:100%;max-width:560px;padding:env(safe-area-inset-top,0px) 0 calc(env(safe-area-inset-bottom,0px) + 16px)}
 img{display:block;width:100%;height:auto}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 14px 0}
-.btns a{display:flex;flex-direction:column;align-items:center;justify-content:center;height:56px;border-radius:14px;text-decoration:none;background:#06c755;color:#fff;font:700 15px/1.2 "Anuphan",sans-serif;box-shadow:0 6px 14px rgba(6,199,85,.25)}
-.btns a small{font-weight:600;font-size:12px;opacity:.9}
-.hint{margin:10px 14px 0;text-align:center;color:#7b6460;font:600 13px "Anuphan",sans-serif}
+.bank{margin:14px 14px 0;padding:18px 16px 16px;text-align:center;border-radius:18px;background:linear-gradient(170deg,#fffdf9,#f8eddd);border:1.5px solid #e2c27e;box-shadow:0 8px 20px rgba(110,60,30,.08)}
+.bank .lotus{width:54px;height:auto;display:block;margin:0 auto 6px}
+.bk{font:700 18px "Anuphan",sans-serif;color:#138f3e}
+.acc{margin-top:4px;font:800 34px/1.15 "Public Sans","Anuphan",sans-serif;letter-spacing:.02em;color:#3a0d12;font-variant-numeric:tabular-nums}
+.nm{margin-top:6px;font:600 15px "Anuphan",sans-serif;color:#4a1418}
+.bank button{margin-top:14px;width:100%;height:50px;border:0;border-radius:14px;cursor:pointer;font:700 16px "Anuphan",sans-serif;color:#fff;background:linear-gradient(170deg,#8e1b24,#5e0d14);box-shadow:0 6px 14px rgba(94,13,20,.25)}
+.bank button:focus-visible{outline:2px solid #d8b47a;outline-offset:2px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <img src="saving.jpg" alt="บริการออมทอง ห้างทองเหลี่ยงเฮง เริ่มต้น 100 บาท ออมครั้งละ 100 บาทขึ้นไป ออมได้ทุกวัน แนะนำเพื่อนรับโบนัส 100 บาทต่อท่านตามเงื่อนไขร้าน คิดราคาทอง ณ วันที่รับทอง ออมที่หน้าร้านหรือออนไลน์ได้ 24 ชั่วโมง มีหน้าร้านจริง 2 สาขา จ.นนทบุรี รับยอดออมเป็นทอง หากถอนเป็นเงินมีค่าดำเนินการ เริ่มออมโดยส่งรูปบัตรประชาชนและเบอร์โทรผ่านช่องทางร้าน" width="1024" height="1536">
-  <p class="hint">สนใจเริ่มออม ทักไลน์สาขาที่สะดวกได้เลยค่ะ</p>
-  <div class="btns">
-    <a href="https://lin.ee/Lh10S0R">แอดไลน์ @LHGOLD<small>สาขาตลาดดวงแก้ว</small></a>
-    <a href="https://lin.ee/pJ8Mz5Y">แอดไลน์ @LHGOLD1<small>สาขาชุมพลพาณิชย์</small></a>
-  </div>
+  <section class="bank" aria-label="บัญชีสำหรับออมทอง">
+    <img class="lotus" src="../lotus.webp" alt="">
+    <div class="bk">ธนาคารกสิกรไทย</div>
+    <div class="acc" id="acc">026-8-25565-6</div>
+    <div class="nm">ชื่อบัญชี : บจก. ชัยทวีกาญจน์</div>
+    <button type="button" id="copy">คัดลอกเลขบัญชี</button>
+  </section>
 </div>
+<script>
+document.getElementById("copy").addEventListener("click", function(){
+  var t = "0268255656", btn = this;
+  var done = function(){ btn.textContent = "คัดลอกเลขบัญชีแล้ว ✓"; setTimeout(function(){ btn.textContent = "คัดลอกเลขบัญชี"; }, 2500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function(){ prompt("เลขบัญชี", t); });
+  else prompt("เลขบัญชี", t);
+});
+</script>
 </body>
 </html>
