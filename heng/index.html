@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3141b">
+<title>ราคาทองวันนี้ · ห้างทองเหลี่ยงเฮง</title>
+<meta name="description" content="ราคาทองรูปพรรณรวมค่ากำเหน็จทุกน้ำหนัก และราคาทองตามประกาศสมาคมค้าทองคำ อัปเดตอัตโนมัติ">
+<meta property="og:title" content="ราคาทองวันนี้ · ห้างทองเหลี่ยงเฮง">
+<meta property="og:description" content="ทองคำแท่ง · ทองรูปพรรณ 96.5% · อัปเดตทุกครั้งที่สมาคมประกาศ">
+<meta property="og:image" content="https://goldsilver00.github.io/price/heng/icon.png">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=Public+Sans:wght@700;800&display=swap">
+<style>
+:root{
+  --burgundy:#b3141b; --wine:#6e1014; --red:#ec2027; --gold:#f7c815; --amber:#f26f24;
+  --paper:#fff8ef; --card:#ffffff; --ink:#2a1214; --muted:#7a6264; --line:#f0e2d2;
+  --up:#1f8a4c; --down:#c62828;
+  color-scheme:light;
+  --u: min(calc(100vw / 375), calc(100vh / 680), 1.25px);
+}
+@supports (height:100dvh){ :root{ --u: min(calc(100vw / 375), calc(100dvh / 680), 1.25px); } }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font-family:"Anuphan","Public Sans",Tahoma,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;align-items:center}
+.num{font-family:"Public Sans","Anuphan",sans-serif;font-weight:800;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-.01em;white-space:nowrap}
+.app{width:100%;max-width:calc(var(--u) * 375);height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+
+header{position:relative;color:#fff;flex:none;
+  background:radial-gradient(120% 120% at 90% -20%,#f26f24 0%,rgba(242,111,36,0) 55%),linear-gradient(160deg,#d81b22 0%,#9c1117 100%);
+  padding:calc(var(--u)*12) calc(var(--u)*16) calc(var(--u)*40);display:flex;align-items:center;gap:calc(var(--u)*11)}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:calc(var(--u)*100 + env(safe-area-inset-top,0px));background:linear-gradient(160deg,#d81b22 0%,#9c1117 100%);z-index:-1}
+.logo{width:calc(var(--u)*54);height:calc(var(--u)*54);border-radius:50%;flex:none;background:#fff;object-fit:contain;padding:calc(var(--u)*8) calc(var(--u)*5);
+  box-shadow:0 0 0 calc(var(--u)*2) rgba(247,200,21,.8),0 calc(var(--u)*6) calc(var(--u)*16) rgba(0,0,0,.3)}
+.brand{flex:1;min-width:0}
+.brand h1{margin:0;font:700 calc(var(--u)*20)/1.15 "Anuphan",sans-serif}
+.brand h1 b{color:var(--gold);font-weight:700}
+.brand p{margin:calc(var(--u)*2) 0 0;font:500 calc(var(--u)*13)/1.2 "Anuphan",sans-serif;color:#ffe3c4}
+.clock{text-align:right;font:500 calc(var(--u)*12)/1.25 "Anuphan",sans-serif;color:#ffe3c4}
+.clock .num{display:block;font-size:calc(var(--u)*20);font-weight:700;color:#fff}
+
+main{position:relative;z-index:1;flex:1;min-height:0;margin-top:calc(var(--u)*-30);padding:0 calc(var(--u)*12) calc(var(--u)*12);display:flex;flex-direction:column;gap:calc(var(--u)*10)}
+.card{background:var(--card);border-radius:calc(var(--u)*16);box-shadow:0 1px 0 var(--line),0 calc(var(--u)*8) calc(var(--u)*24) rgba(110,16,20,.08);overflow:hidden}
+
+.ann{flex:none;display:flex;align-items:center;gap:calc(var(--u)*10);padding:calc(var(--u)*10) calc(var(--u)*14)}
+.ann .seq{flex:none;text-align:center;border-radius:calc(var(--u)*10);background:linear-gradient(150deg,#ec2027,#a8131a);color:#fff;padding:calc(var(--u)*5) calc(var(--u)*9);font:600 calc(var(--u)*10)/1.1 "Anuphan",sans-serif}
+.ann .seq .num{display:block;font-size:calc(var(--u)*20);color:var(--gold)}
+.ann .when{flex:1;min-width:0;font:600 calc(var(--u)*13)/1.35 "Anuphan",sans-serif;color:var(--wine)}
+.ann .when small{display:flex;align-items:center;gap:calc(var(--u)*6);font:500 calc(var(--u)*11.5) "Anuphan",sans-serif;color:var(--muted)}
+.chg{flex:none;text-align:right;font:600 calc(var(--u)*11)/1.3 "Anuphan",sans-serif;color:var(--muted)}
+.chg .num{display:block;font-size:calc(var(--u)*17)}
+.chg.up .num{color:var(--up)} .chg.down .num{color:var(--down)}
+.live{width:calc(var(--u)*7);height:calc(var(--u)*7);border-radius:50%;background:#2e9d5b;flex:none;animation:pulse 2s infinite}
+.live.off{background:#c9b6b0;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,157,91,.45)}70%{box-shadow:0 0 0 calc(var(--u)*7) rgba(46,157,91,0)}100%{box-shadow:0 0 0 0 rgba(46,157,91,0)}}
+
+/* weight picker (3 แบบ ให้เลือก) */
+.pickc{flex:none;display:flex;align-items:center;gap:calc(var(--u)*12);padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*12) calc(var(--u)*16)}
+.pickc h2{flex:none;margin:0;font:700 calc(var(--u)*14)/1.25 "Anuphan",sans-serif;color:var(--wine)}
+#picker{flex:1;min-width:0}
+/* A: dropdown */
+.dd{position:relative}
+.dd label{display:block;font:600 calc(var(--u)*12) "Anuphan",sans-serif;color:var(--muted);margin-bottom:calc(var(--u)*6)}
+.dd select{appearance:none;-webkit-appearance:none;width:100%;height:calc(var(--u)*48);border-radius:calc(var(--u)*12);border:2px solid #f0c9a8;background:#fffaf3;
+  padding:0 calc(var(--u)*40) 0 calc(var(--u)*14);font:700 calc(var(--u)*19) "Anuphan",sans-serif;color:var(--wine);cursor:pointer}
+.dd select:focus{outline:none;border-color:var(--red)}
+.dd::after{content:"";position:absolute;right:calc(var(--u)*17);top:calc(var(--u)*16);width:calc(var(--u)*10);height:calc(var(--u)*10);border-right:3px solid var(--red);border-bottom:3px solid var(--red);transform:rotate(45deg)}
+.hintdd{margin:calc(var(--u)*8) 0 0;font:500 calc(var(--u)*11.5) "Anuphan",sans-serif;color:var(--muted)}
+/* B: swipe row */
+.row{display:flex;gap:calc(var(--u)*8);overflow-x:auto;scroll-snap-type:x mandatory;padding:calc(var(--u)*6) calc(var(--u)*2) calc(var(--u)*10);margin:0 calc(var(--u)*-16);padding-left:calc(var(--u)*16);padding-right:calc(var(--u)*16);scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 calc(var(--u)*16),#000 calc(100% - var(--u)*28),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 calc(var(--u)*16),#000 calc(100% - var(--u)*28),transparent 100%)}
+.row::-webkit-scrollbar{display:none}
+.row button{flex:none;scroll-snap-align:center;appearance:none;height:calc(var(--u)*50);padding:0 calc(var(--u)*18);border-radius:999px;border:1.5px solid #f3d9c0;background:#fffaf3;color:var(--wine);
+  font:700 calc(var(--u)*16) "Anuphan",sans-serif;cursor:pointer;white-space:nowrap}
+.row button[aria-pressed="true"]{background:linear-gradient(150deg,#ec2027,#b3141b);border-color:#b3141b;color:#fff;box-shadow:0 calc(var(--u)*6) calc(var(--u)*12) rgba(179,20,27,.28)}
+.swipe{font:500 calc(var(--u)*11.5) "Anuphan",sans-serif;color:var(--muted);text-align:center}
+/* C: price list */
+.plist{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:calc(var(--u)*6);margin-top:calc(var(--u)*10)}
+.plist button{appearance:none;border:1.5px solid #f3d9c0;background:#fffaf3;border-radius:calc(var(--u)*10);display:flex;align-items:center;justify-content:space-between;
+  padding:0 calc(var(--u)*11);cursor:pointer;color:var(--wine)}
+.plist button span{font:700 calc(var(--u)*13) "Anuphan",sans-serif}
+.plist button b{font:800 calc(var(--u)*13.5) "Public Sans",sans-serif;color:var(--ink)}
+.plist button[aria-pressed="true"]{background:linear-gradient(150deg,#ec2027,#b3141b);border-color:#b3141b;color:#fff}
+.plist button[aria-pressed="true"] b{color:#fff}
+#pickc button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* tabs */
+.tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;background:#f6e6d8;border-radius:999px;padding:calc(var(--u)*4)}
+.tabs button{appearance:none;border:0;background:transparent;border-radius:999px;height:calc(var(--u)*42);font:700 calc(var(--u)*15) "Anuphan",sans-serif;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:linear-gradient(150deg,#ec2027,#b3141b);color:#fff;box-shadow:0 calc(var(--u)*4) calc(var(--u)*10) rgba(179,20,27,.28)}
+.tabs button#tabBuy[aria-selected="true"]{background:linear-gradient(150deg,#8a1a1f,#5a0d11)}
+.tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* total */
+.result{flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(var(--u)*14) calc(var(--u)*16) calc(var(--u)*16);
+  border:1px solid rgba(247,200,21,.8);background:linear-gradient(160deg,#fff3cf 0%,#ffffff 70%)}
+.tag{display:inline-block;font:700 calc(var(--u)*12) "Anuphan",sans-serif;border-radius:999px;padding:calc(var(--u)*3) calc(var(--u)*12);background:linear-gradient(135deg,#ec2027,#f26f24);color:#fff}
+.buy-mode .tag{background:var(--wine)}
+.result .w{margin-top:calc(var(--u)*8);font:600 calc(var(--u)*13.5) "Anuphan",sans-serif;color:var(--muted)}
+.result .w b{color:var(--wine)}
+.result .p{display:flex;align-items:baseline;gap:calc(var(--u)*6);margin-top:calc(var(--u)*2)}
+.result .p .num{font-size:calc(var(--u)*52);line-height:1.05;color:var(--burgundy)}
+.buy-mode .result .p .num{color:var(--ink)}
+.result .p span:last-child{font:600 calc(var(--u)*15) "Anuphan",sans-serif;color:var(--muted)}
+.warn{flex:none;text-align:center;border:1.5px solid var(--red);background:#fff1f0;color:#b3141b;border-radius:calc(var(--u)*14);
+  padding:calc(var(--u)*10) calc(var(--u)*12);font:700 calc(var(--u)*12.5)/1.55 "Anuphan",sans-serif}
+main{justify-content:space-between}
+
+/* gold bar (association) */
+.box{flex:none;padding:calc(var(--u)*12) calc(var(--u)*16) calc(var(--u)*12)}
+.box.bar{border-top:calc(var(--u)*3) solid var(--gold)}
+.box h3{margin:0;font:700 calc(var(--u)*14.5) "Anuphan",sans-serif;color:var(--wine)}
+.box h3 small{font:600 calc(var(--u)*11) "Anuphan",sans-serif;color:var(--muted);margin-left:calc(var(--u)*4)}
+.cols2{display:grid;grid-template-columns:1fr 1fr;margin-top:calc(var(--u)*6)}
+.cols2 .c{display:flex;flex-direction:column}
+.cols2 .c + .c{border-left:1px dashed var(--line);padding-left:calc(var(--u)*16)}
+.cols2 .c span:first-child{font:600 calc(var(--u)*12) "Anuphan",sans-serif;color:var(--muted)}
+.cols2 .num{font-size:calc(var(--u)*28);line-height:1.15}
+.cols2 .c:first-child .num{color:var(--burgundy)}
+
+.note{flex:none;margin:0;text-align:center;font:500 calc(var(--u)*10.5)/1.4 "Anuphan",sans-serif;color:var(--muted)}
+.skeleton{color:transparent!important;background:linear-gradient(90deg,#f1e9df,#f9f4ee,#f1e9df);background-size:200% 100%;border-radius:calc(var(--u)*6);animation:sh 1.2s infinite linear}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.live,.skeleton{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <img class="logo" src="lotus.webp" alt="ห้างทองเหลี่ยงเฮง">
+    <div class="brand"><h1>ห้างทอง<b>เหลี่ยงเฮง</b></h1><p>ราคาทองวันนี้</p></div>
+    <div class="clock"><span class="num" id="time">&nbsp;</span><span id="today">&nbsp;</span></div>
+  </header>
+
+  <main>
+    <section class="card ann" aria-live="polite">
+      <div class="seq">ครั้งที่<span class="num" id="seq">–</span></div>
+      <div class="when"><span id="annDate">กำลังโหลดราคา…</span>
+        <small><span class="live off" id="live"></span><span id="annSrc">ประกาศโดยสมาคมค้าทองคำ</span></small></div>
+      <div class="chg" id="chg" hidden>เทียบครั้งก่อน<span class="num" id="chgV">0</span></div>
+    </section>
+
+    <section class="card box bar" aria-label="ราคาทองคำแท่งตามประกาศสมาคมค้าทองคำ บาทละ">
+      <h3>ทองคำแท่ง <small>96.5% · บาทละ</small></h3>
+      <div class="cols2">
+        <div class="c"><span>รับซื้อ</span><span class="num skeleton" id="barBuy">00,000</span></div>
+        <div class="c"><span>ขายออก</span><span class="num skeleton" id="barSell">00,000</span></div>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist" aria-label="เลือกดูราคา">
+      <button type="button" role="tab" id="tabSell" data-mode="sell" aria-selected="true">ราคาขาย</button>
+      <button type="button" role="tab" id="tabBuy" data-mode="buy" aria-selected="false">ราคารับซื้อ</button>
+    </nav>
+
+    <section class="card pickc" id="pickc">
+      <h2>เลือกน้ำหนัก<br>ทองรูปพรรณ</h2>
+      <div id="picker"></div>
+    </section>
+
+    <section class="card result" aria-live="polite">
+      <span class="tag" id="rTag">ราคาขาย · รวมค่ากำเหน็จเริ่มต้น</span>
+      <div class="w">ทองรูปพรรณ 96.5% · น้ำหนัก <b id="wName">1 สลึง</b></div>
+      <div class="p"><span class="num skeleton" id="total">00,000</span><span>บาท</span></div>
+    </section>
+
+    <section class="warn" role="note" id="warn">ราคาที่แสดงรวมค่ากำเหน็จเริ่มต้นเท่านั้น<br>ราคาจริงขึ้นอยู่กับแบบและลายทองที่เลือกค่ะ</section>
+    <p class="note">ราคาประเมินเบื้องต้น อัปเดตอัตโนมัติ · ราคาจริงอาจต่างตามแบบสินค้า สอบถามที่ร้าน</p>
+  </main>
+</div>
+
+<script>
+/* ===== ตั้งค่าของร้าน =====
+   ราคาขาย    = ราคาทองคำแท่งขายออกของสมาคม (บาทละ) × น้ำหนัก + ค่ากำเหน็จเริ่มต้น
+                เช่น 2 สลึง = 59,400 ÷ 2 + 900 = 30,600 · 1 สลึง ÷ 4 · ครึ่งสลึง ÷ 8
+   ราคารับซื้อ = ราคาทองคำแท่งรับซื้อของสมาคม (บาทละ) ลบ 5% แล้ว × น้ำหนัก (ไม่มีค่ากำเหน็จ)
+   น้ำหนักต่ำกว่าครึ่งสลึง (หน่วยกรัม): ราคาบาทละ × 0.0656 × จำนวนกรัม */
+const BUY_CUT = 0.05;      /* หัก 5% ตอนรับซื้อ */
+const PER_GRAM = 0.0656;   /* ตัวคูณต่อกรัม */
+const WEIGHTS = [ /* baht = น้ำหนักเป็นบาท (ถ้าเป็นกรัม ใส่ g แทน) · fee = ค่ากำเหน็จเริ่มต้น */
+  {name:"0.6 กรัม",  g:0.6,      fee:350},
+  {name:"1 กรัม",    g:1,        fee:400},
+  {name:"ครึ่งสลึง", baht:1/8,   fee:500},
+  {name:"1 สลึง",    baht:1/4,   fee:700},
+  {name:"2 สลึง",    baht:1/2,   fee:900},
+  {name:"3 สลึง",    baht:3/4,   fee:1000},
+  {name:"1 บาท",     baht:1,     fee:1000},
+  {name:"6 สลึง",    baht:3/2,   fee:1500},
+  {name:"2 บาท",     baht:2,     fee:2000},
+  {name:"3 บาท",     baht:3,     fee:2700},
+];
+const part   = w => w.baht != null ? w.baht : w.g * PER_GRAM;                     /* สัดส่วนต่อ 1 บาททอง */
+const sellOf = (w, barSell) => Math.ceil(barSell * part(w) + w.fee);               /* ปัดเศษสตางค์ขึ้นเป็นบาท */
+const buyOf  = (w, barBuy)  => Math.floor(barBuy * (1 - BUY_CUT) * part(w));       /* ปัดเศษสตางค์ลง */
+const sizeOf = part;   /* ใช้เรียงจากเบาไปหนัก */
+
+const MIRROR = "https://api.chnwt.dev/thai-gold-api/latest";
+const TH_MONTHS = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString("en-US", {maximumFractionDigits: 2});
+const num = s => parseFloat(String(s == null ? "" : s).replace(/,/g, ""));
+const bust = u => u + (u.includes("?") ? "&" : "?") + "t=" + Date.now();
+async function getText(u){ const r = await fetch(bust(u), {cache:"no-store"}); if (!r.ok) throw new Error(r.status); return r.text(); }
+const setNum = (el, v) => { if (!el) return; el.textContent = v > 0 ? fmt(v) : "–"; el.classList.remove("skeleton"); };
+
+let shown = null, pick = 3;
+try { const r = localStorage.getItem("heng_w"); const v = Number(r); if (r !== null && r !== "" && v >= 0 && v < WEIGHTS.length) pick = v; } catch(e){}
+/* ลำดับจากเบาไปหนัก */
+const ORDER = WEIGHTS.map((w, i) => i).sort((a, b) => sizeOf(WEIGHTS[a]) - sizeOf(WEIGHTS[b]));
+const PICKER = "a";
+const totalOf = w => shown && shown.barSell > 0 ? sellOf(w, shown.barSell) : null;
+function drawPicker(){
+  const box = $("picker");
+  if (PICKER === "b"){
+    if (!box.firstChild) box.innerHTML = `<div class="row" role="group" aria-label="เลือกน้ำหนักทอง">${ORDER.map(i => `<button type="button" data-i="${i}">${WEIGHTS[i].name}</button>`).join("")}</div><div class="swipe">‹ เลื่อนซ้าย-ขวาเพื่อดูน้ำหนักอื่น ›</div>`;
+    box.querySelectorAll("[data-i]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.i) === pick));
+  } else if (PICKER === "c"){
+    box.innerHTML = `<div class="plist" role="group" aria-label="เลือกน้ำหนักทอง">${ORDER.map(i => { const t = totalOf(WEIGHTS[i]);
+      return `<button type="button" data-i="${i}" aria-pressed="${i === pick}"><span>${WEIGHTS[i].name}</span><b>${t ? fmt(t) : "–"}</b></button>`; }).join("")}</div>`;
+  } else {
+    if (!box.firstChild) box.innerHTML = `<div class="dd"><select id="wsel" aria-label="เลือกน้ำหนักทองรูปพรรณ">${ORDER.map(i => `<option value="${i}">${WEIGHTS[i].name}</option>`).join("")}</select></div>`;
+    $("wsel").value = String(pick);
+  }
+}
+function choose(i){
+  pick = i;
+  try { localStorage.setItem("heng_w", pick); } catch(e){}
+  drawPicker(); renderTotal();
+}
+$("picker").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) choose(Number(b.dataset.i)); });
+$("picker").addEventListener("change", e => { if (e.target.id === "wsel") choose(Number(e.target.value)); });
+if (PICKER === "c") document.querySelector(".pickc h2").textContent = "ราคาทองรูปพรรณตามน้ำหนัก";
+drawPicker();
+let mode = location.hash === "#buy" ? "buy" : "sell";
+const WARN = {
+  sell: "ราคาที่แสดงรวมค่ากำเหน็จเริ่มต้นเท่านั้น<br>ราคาจริงขึ้นอยู่กับแบบและลายทองที่เลือกค่ะ",
+  buy:  "ทั้งนี้เป็นเพียงราคาประเมินเบื้องต้น ราคาจริงขึ้นอยู่กับ<br>น้ำหนักและเปอร์เซ็นต์ทองที่ตรวจสอบได้ค่ะ",
+};
+function setMode(m){
+  mode = m;
+  document.body.classList.toggle("buy-mode", m === "buy");
+  $("tabSell").setAttribute("aria-selected", m === "sell");
+  $("tabBuy").setAttribute("aria-selected", m === "buy");
+  $("rTag").textContent = m === "sell" ? "ราคาขาย · รวมค่ากำเหน็จเริ่มต้น" : "ราคารับซื้อ · ร้านรับซื้อคืน";
+  $("warn").innerHTML = WARN[m];
+  try { history.replaceState(null, "", m === "buy" ? "#buy" : location.pathname + location.search); } catch(e){}
+  renderTotal();
+}
+document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode); });
+setMode(mode);
+function renderTotal(){
+  const w = WEIGHTS[pick];
+  $("wName").textContent = w.name;
+  if (!shown) return;
+  if (mode === "sell") setNum($("total"), shown.barSell > 0 ? sellOf(w, shown.barSell) : null);
+  else setNum($("total"), shown.barBuy > 0 ? buyOf(w, shown.barBuy) : null);
+}
+function show(g, live){
+  if (!g || !(g.barBuy > 10000)) return;
+  shown = g;
+  setNum($("barBuy"), g.barBuy); setNum($("barSell"), g.barSell);
+  setNum($("ornBuy"), g.ornBuy); setNum($("ornSell"), g.ornSell);
+  $("seq").textContent = g.seq || "–";
+  const [dd, mm, yy] = String(g.date || "").split("/").map(Number);
+  $("annDate").textContent = dd ? `ประกาศ ${dd} ${TH_MONTHS[mm - 1]} ${String(yy).slice(-2)}${g.time ? " · " + g.time + " น." : ""}` : "ประกาศล่าสุด";
+  $("annSrc").textContent = live ? "สมาคมค้าทองคำ · อัปเดตสด" : "สมาคมค้าทองคำ";
+  $("live").classList.toggle("off", !live);
+  const c = num(g.change);
+  if (!isNaN(c)){
+    $("chg").hidden = false;
+    $("chg").className = "chg " + (c > 0 ? "up" : c < 0 ? "down" : "");
+    $("chgV").textContent = c > 0 ? "▲ " + fmt(c) : c < 0 ? "▼ " + fmt(-c) : "คงที่";
+  }
+  renderTotal();
+}
+async function refresh(){
+  try{
+    const d = JSON.parse(await getText(MIRROR)).response;
+    const t = d.update_time || "", p = d.price || {};
+    const seq = t.match(/ครั้งที่\s*(\d+)/), tm = t.match(/(\d{1,2}:\d{2})/);
+    const g = {barBuy: num(p.gold_bar && p.gold_bar.buy), barSell: num(p.gold_bar && p.gold_bar.sell),
+               ornBuy: num(p.gold && p.gold.buy), ornSell: num(p.gold && p.gold.sell),
+               change: p.change ? p.change.compare_previous : null,
+               seq: seq ? +seq[1] : null, time: tm ? tm[1] : "", date: d.update_date};
+    if (g.barBuy > 10000){ show(g, true); return; }
+  }catch(e){}
+  try{ show(JSON.parse(await getText("../gold.json")), false); }catch(e){
+    if (!shown) $("annDate").textContent = "ยังโหลดราคาไม่ได้ กำลังลองใหม่…";
+  }
+}
+renderTotal();
+function tick(){ const d = new Date(Date.now() + (new Date().getTimezoneOffset() + 420) * 60000);
+  $("time").textContent = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0") + " น.";
+  $("today").textContent = `${d.getDate()} ${TH_MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`; }
+tick(); setInterval(tick, 10000);
+refresh();
+setInterval(refresh, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>
