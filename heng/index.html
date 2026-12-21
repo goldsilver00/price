@@ -58,7 +58,11 @@ main{position:relative;z-index:1;flex:1;min-height:0;margin-top:calc(var(--u)*-3
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,157,91,.45)}70%{box-shadow:0 0 0 calc(var(--u)*7) rgba(46,157,91,0)}100%{box-shadow:0 0 0 0 rgba(46,157,91,0)}}
 
 /* weight picker (3 แบบ ให้เลือก) */
-.pickc{flex:none;display:flex;align-items:center;gap:calc(var(--u)*12);padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*12) calc(var(--u)*16)}
+.pickc{flex:none;display:flex;flex-direction:column;gap:calc(var(--u)*8);padding:calc(var(--u)*12) calc(var(--u)*14) calc(var(--u)*12) calc(var(--u)*16)}
+.prow{display:flex;align-items:center;gap:calc(var(--u)*12)}
+.prow[hidden]{display:none}
+.swap-mode .pickc h2{width:calc(var(--u)*86)}
+.pickc h2 small{display:block;font:500 calc(var(--u)*11) "Anuphan",sans-serif;color:var(--muted)}
 .pickc h2{flex:none;margin:0;font:700 calc(var(--u)*14)/1.25 "Anuphan",sans-serif;color:var(--wine)}
 #picker{flex:1;min-width:0}
 /* A: dropdown */
@@ -88,7 +92,7 @@ main{position:relative;z-index:1;flex:1;min-height:0;margin-top:calc(var(--u)*-3
 #pickc button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
 /* tabs */
-.tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;background:#f6e6d8;border-radius:999px;padding:calc(var(--u)*4)}
+.tabs{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;background:#f6e6d8;border-radius:999px;padding:calc(var(--u)*4)}
 .tabs button{appearance:none;border:0;background:transparent;border-radius:999px;height:calc(var(--u)*42);font:700 calc(var(--u)*15) "Anuphan",sans-serif;color:var(--muted);cursor:pointer}
 .tabs button[aria-selected="true"]{background:linear-gradient(150deg,#ec2027,#b3141b);color:#fff;box-shadow:0 calc(var(--u)*4) calc(var(--u)*10) rgba(179,20,27,.28)}
 .tabs button#tabBuy[aria-selected="true"]{background:linear-gradient(150deg,#3a2224,#1f1112)}
@@ -169,6 +173,19 @@ main{margin-top:0;gap:calc(var(--u)*8)}
 .result .p .num,.buy-mode .result .p .num{font-size:calc(var(--u)*60);color:transparent;background:linear-gradient(180deg,#8e1b24 0%,#3a0d12 100%);-webkit-background-clip:text;background-clip:text}
 .result .p span:last-child{color:var(--wine)}
 .warn{border:1px solid #e9b9b9;background:linear-gradient(180deg,#fcebe9,#f8dfdc);color:var(--maroon2)}
+
+.tabs button{font-size:calc(var(--u)*14.5)}
+.brk{margin-top:calc(var(--u)*6);font:500 calc(var(--u)*12)/1.5 "Anuphan",sans-serif;color:var(--muted)}
+.brk b{color:var(--deep);font-weight:700}
+.brk[hidden]{display:none}
+.swap-mode .result{padding-top:calc(var(--u)*12);padding-bottom:calc(var(--u)*12)}
+.swap-mode .result .p .num{font-size:calc(var(--u)*46)}
+.dd2{flex:1;min-width:0}
+.swap-mode .dd select{height:calc(var(--u)*42)}
+.swap-mode .dd::after{top:calc(var(--u)*13)}
+.swap-mode .result .w{display:none}
+.swap-mode .note{display:none}
+.swap-mode .result .brk{margin-top:calc(var(--u)*2)}
 </style>
 </head>
 <body>
@@ -198,17 +215,19 @@ main{margin-top:0;gap:calc(var(--u)*8)}
     <nav class="tabs" role="tablist" aria-label="เลือกดูราคา">
       <button type="button" role="tab" id="tabBuy" data-mode="buy" aria-selected="true">ราคารับซื้อ</button>
       <button type="button" role="tab" id="tabSell" data-mode="sell" aria-selected="false">ราคาขาย</button>
+      <button type="button" role="tab" id="tabSwap" data-mode="swap" aria-selected="false">เปลี่ยนทอง</button>
     </nav>
 
     <section class="card pickc" id="pickc">
-      <h2>เลือกน้ำหนัก<br>ทองรูปพรรณ</h2>
-      <div id="picker"></div>
+      <div class="prow"><h2 id="lbl1">เลือกน้ำหนัก<br>ทองรูปพรรณ</h2><div id="picker"></div></div>
+      <div class="prow" id="row2" hidden><h2>ทองใหม่<small>ที่จะเปลี่ยน</small></h2><div class="dd dd2"><select id="wsel2" aria-label="เลือกน้ำหนักทองใหม่"></select></div></div>
     </section>
 
     <section class="card result" aria-live="polite">
       <span class="tag" id="rTag">ราคารับซื้อ · ร้านรับซื้อคืน</span>
       <div class="w">ทองรูปพรรณ 96.5% · น้ำหนัก <b id="wName">1 สลึง</b></div>
       <div class="p"><span class="num skeleton" id="total">00,000</span><span>บาท</span></div>
+      <div class="brk" id="brk" hidden></div>
     </section>
 
     <section class="warn" role="note" id="warn">ราคาที่แสดงรวมค่ากำเหน็จเริ่มต้นเท่านั้น<br>ราคาจริงขึ้นอยู่กับแบบและลายทองที่เลือกค่ะ</section>
@@ -269,6 +288,11 @@ function drawPicker(){
     $("wsel").value = String(pick);
   }
 }
+let pick2 = WEIGHTS.findIndex(w => w.name === "1 บาท");
+try { const r = localStorage.getItem("heng_w2"); const v = Number(r); if (r !== null && r !== "" && v >= 0 && v < WEIGHTS.length) pick2 = v; } catch(e){}
+$("wsel2").innerHTML = ORDER.map(i => `<option value="${i}">${WEIGHTS[i].name}</option>`).join("");
+$("wsel2").value = String(pick2);
+$("wsel2").addEventListener("change", e => { pick2 = Number(e.target.value); try { localStorage.setItem("heng_w2", pick2); } catch(_){} renderTotal(); });
 function choose(i){
   pick = i;
   try { localStorage.setItem("heng_w", pick); } catch(e){}
@@ -278,29 +302,47 @@ $("picker").addEventListener("click", e => { const b = e.target.closest("button[
 $("picker").addEventListener("change", e => { if (e.target.id === "wsel") choose(Number(e.target.value)); });
 if (PICKER === "c") document.querySelector(".pickc h2").textContent = "ราคาทองรูปพรรณตามน้ำหนัก";
 drawPicker();
-let mode = location.hash === "#sell" ? "sell" : "buy";   /* เปิดมาหน้ารับซื้อก่อน */
+let mode = location.hash === "#sell" ? "sell" : location.hash === "#swap" ? "swap" : "buy";   /* เปิดมาหน้ารับซื้อก่อน */
 const WARN = {
   sell: "ราคาที่แสดงรวมค่ากำเหน็จเริ่มต้นเท่านั้น<br>ราคาจริงขึ้นอยู่กับแบบและลายทองที่เลือกค่ะ",
   buy:  "ทั้งนี้เป็นเพียงราคาประเมินเบื้องต้น ราคาจริงขึ้นอยู่กับ<br>น้ำหนักและเปอร์เซ็นต์ทองที่ตรวจสอบได้ค่ะ",
+  swap: "ทั้งนี้เป็นเพียงราคาประเมินเบื้องต้น ราคาจริงขึ้นอยู่กับน้ำหนัก<br>เปอร์เซ็นต์ทองเก่า และแบบลายทองใหม่ที่เลือกค่ะ",
 };
 function setMode(m){
   mode = m;
   document.body.classList.toggle("buy-mode", m === "buy");
+  document.body.classList.toggle("swap-mode", m === "swap");
   $("tabSell").setAttribute("aria-selected", m === "sell");
   $("tabBuy").setAttribute("aria-selected", m === "buy");
-  $("rTag").textContent = m === "sell" ? "ราคาขาย · รวมค่ากำเหน็จเริ่มต้น" : "ราคารับซื้อ · ร้านรับซื้อคืน";
+  $("tabSwap").setAttribute("aria-selected", m === "swap");
+  $("lbl1").innerHTML = m === "swap" ? "ทองเก่า<small>ของลูกค้า</small>" : "เลือกน้ำหนัก<br>ทองรูปพรรณ";
+  $("row2").hidden = m !== "swap";
+  $("brk").hidden = m !== "swap";
   $("warn").innerHTML = WARN[m];
-  try { history.replaceState(null, "", m === "sell" ? "#sell" : location.pathname + location.search); } catch(e){}
+  try { history.replaceState(null, "", m === "buy" ? location.pathname + location.search : "#" + m); } catch(e){}
   renderTotal();
 }
 document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode); });
 setMode(mode);
 function renderTotal(){
-  const w = WEIGHTS[pick];
-  $("wName").textContent = w.name;
+  const w = WEIGHTS[pick], w2 = WEIGHTS[pick2];
+  if (mode === "swap"){
+    $("wName").parentNode.innerHTML = `ทองเก่า <b id="wName">${w.name}</b> → ทองใหม่ <b>${w2.name}</b>`;
+  } else {
+    $("wName").parentNode.innerHTML = `ทองรูปพรรณ 96.5% · น้ำหนัก <b id="wName">${w.name}</b>`;
+  }
+  if (mode === "sell") $("rTag").textContent = "ราคาขาย · รวมค่ากำเหน็จเริ่มต้น";
+  else if (mode === "buy") $("rTag").textContent = "ราคารับซื้อ · ร้านรับซื้อคืน";
   if (!shown) return;
   if (mode === "sell") setNum($("total"), shown.barSell > 0 ? sellOf(w, shown.barSell) : null);
-  else setNum($("total"), shown.barBuy > 0 ? buyOf(w, shown.barBuy) : null);
+  else if (mode === "buy") setNum($("total"), shown.barBuy > 0 ? buyOf(w, shown.barBuy) : null);
+  else {
+    if (!(shown.barSell > 0 && shown.barBuy > 0)) { setNum($("total"), null); return; }
+    const oldV = buyOf(w, shown.barBuy), newV = sellOf(w2, shown.barSell), diff = newV - oldV;
+    $("rTag").textContent = diff >= 0 ? "เปลี่ยนทอง · จ่ายเพิ่มประมาณ" : "เปลี่ยนทอง · ได้รับเงินคืนประมาณ";
+    $("total").textContent = fmt(Math.abs(diff)); $("total").classList.remove("skeleton");
+    $("brk").innerHTML = `ทองใหม่ ${w2.name} <b>${fmt(newV)}</b> − ทองเก่า ${w.name} <b>${fmt(oldV)}</b>`;
+  }
 }
 function show(g, live){
   if (!g || !(g.barBuy > 10000)) return;
