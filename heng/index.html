@@ -213,8 +213,8 @@ main{margin-top:0;gap:calc(var(--u)*8)}
     </section>
 
     <nav class="tabs" role="tablist" aria-label="เลือกดูราคา">
-      <button type="button" role="tab" id="tabBuy" data-mode="buy" aria-selected="true">ราคารับซื้อ</button>
-      <button type="button" role="tab" id="tabSell" data-mode="sell" aria-selected="false">ราคาขาย</button>
+      <button type="button" role="tab" id="tabSell" data-mode="sell" aria-selected="true">ราคาขาย</button>
+      <button type="button" role="tab" id="tabBuy" data-mode="buy" aria-selected="false">ราคารับซื้อ</button>
       <button type="button" role="tab" id="tabSwap" data-mode="swap" aria-selected="false">เปลี่ยนทอง</button>
     </nav>
 
@@ -224,7 +224,7 @@ main{margin-top:0;gap:calc(var(--u)*8)}
     </section>
 
     <section class="card result" aria-live="polite">
-      <span class="tag" id="rTag">ราคารับซื้อ · ร้านรับซื้อคืน</span>
+      <span class="tag" id="rTag">ราคาขาย · รวมค่ากำเหน็จเริ่มต้น</span>
       <div class="w">ทองรูปพรรณ 96.5% · น้ำหนัก <b id="wName">1 สลึง</b></div>
       <div class="p"><span class="num skeleton" id="total">00,000</span><span>บาท</span></div>
       <div class="brk" id="brk" hidden></div>
@@ -306,7 +306,7 @@ $("picker").addEventListener("click", e => { const b = e.target.closest("button[
 $("picker").addEventListener("change", e => { if (e.target.id === "wsel") choose(Number(e.target.value)); });
 if (PICKER === "c") document.querySelector(".pickc h2").textContent = "ราคาทองรูปพรรณตามน้ำหนัก";
 drawPicker();
-let mode = location.hash === "#sell" ? "sell" : location.hash === "#swap" ? "swap" : "buy";   /* เปิดมาหน้ารับซื้อก่อน */
+let mode = location.hash === "#buy" ? "buy" : location.hash === "#swap" ? "swap" : "sell";   /* เปิดมาหน้าราคาขายก่อน */
 const WARN = {
   sell: "ราคาที่แสดงรวมค่ากำเหน็จเริ่มต้นเท่านั้น<br>ราคาจริงขึ้นอยู่กับแบบและลายทองที่เลือกค่ะ",
   buy:  "ทั้งนี้เป็นเพียงราคาประเมินเบื้องต้น ราคาจริงขึ้นอยู่กับ<br>น้ำหนักและเปอร์เซ็นต์ทองที่ตรวจสอบได้ค่ะ",
@@ -323,7 +323,7 @@ function setMode(m){
   $("row2").hidden = m !== "swap";
   $("brk").hidden = m !== "swap";
   $("warn").innerHTML = WARN[m];
-  try { history.replaceState(null, "", m === "buy" ? location.pathname + location.search : "#" + m); } catch(e){}
+  try { history.replaceState(null, "", m === "sell" ? location.pathname + location.search : "#" + m); } catch(e){}
   renderTotal();
 }
 document.querySelector(".tabs").addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode); });
