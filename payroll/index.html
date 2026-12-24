@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>โปรแกรมเงินเดือนพนักงาน</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="../sync/lh-sync.js"></script>
 <style>
 :root{
   --primary:#2b6cb0; --primary-dark:#1a4971; --bg:#f4f6f9; --card:#ffffff;
@@ -1774,11 +1775,12 @@ function queueAutoBackup(){
 }
 // ทุกครั้งที่บันทึกข้อมูล ให้สำรองตามไปด้วย
 const _saveStateNoBackup = saveState;
-saveState = function(){ _saveStateNoBackup(); queueAutoBackup(); };
+saveState = function(){ _saveStateNoBackup(); queueAutoBackup(); if(payrollSync && ENC_KEY) payrollSync.changed(); };
 
 function applyRestoredState(d){
   localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
   state = loadState(); render();
+  if(payrollSync && ENC_KEY) payrollSync.changed();
 }
 async function restoreFromFolder(){
   try{
@@ -1839,33 +1841,106 @@ async function abInit(){
   if(abState==='on') doAutoBackup(false);
 }
 
-/* ============================= INIT + LOCK ============================= */
-// รหัสผ่านถูกตั้งแยกในแต่ละเครื่อง และเก็บเป็นค่า hash (PBKDF2) ไว้ในเบราว์เซอร์เครื่องนั้นเท่านั้น
-// ไม่มีรหัสอยู่ในไฟล์นี้ ข้อมูลเงินเดือนก็อยู่ในเบราว์เซอร์เครื่องนั้นเหมือนเดิม
+/* ============================= INIT + LOCK + ข้อมูลกลาง ============================= */
+// รหัสผ่านเดียวกันทุกเครื่อง ใช้ทั้งปลดล็อก และเข้ารหัสข้อมูลเงินเดือน (AES-GCM) ก่อนส่งขึ้น Drive ของร้าน
+// ไฟล์บน Drive จึงเป็นข้อมูลที่เข้ารหัสแล้ว คนที่ไม่รู้รหัสอ่านตัวเลขไม่ได้ — ไม่มีรหัสอยู่ในไฟล์นี้
 const LOCK_KEY = 'payrollApp_lock_v1';
 const UNLOCK_KEY = 'payrollApp_unlocked';
+const ENC_SALT_KEY = 'payrollApp_encsalt';
+const ENC_SESSION = 'payrollApp_enckey';
+const RESET_KEY = 'payrollApp_cloudreset';
 const IDLE_MS = 15*60*1000; // ไม่ได้ใช้งาน 15 นาที ล็อกเอง
-let appStarted = false, idleTimer = null;
+const PBKDF2_ITER = 150000;
+let appStarted = false, idleTimer = null, ENC_KEY = null, ENC_SALT = null;
+var payrollSync = null;
 
-function b64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function b64(buf){
+  const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let s=''; for(let i=0;i<u.length;i+=0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i+0x8000));
+  return btoa(s);
+}
 function unb64(s){ return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); }
+const newSalt = ()=>b64(crypto.getRandomValues(new Uint8Array(16)));
 async function hashPw(pw, saltB64){
   const salt = saltB64 ? unb64(saltB64) : crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, key, 256);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt, iterations:PBKDF2_ITER, hash:'SHA-256'}, key, 256);
   return {salt: b64(salt), hash: b64(bits)};
 }
 function getLock(){ try{ return JSON.parse(localStorage.getItem(LOCK_KEY)); }catch(e){ return null; } }
 
+/* --- เข้ารหัสข้อมูล --- */
+async function deriveEncKey(pw, saltB64){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt:unb64(saltB64), iterations:PBKDF2_ITER, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, true, ['encrypt','decrypt']);
+}
+async function useEncPassword(pw, saltB64){
+  ENC_SALT = saltB64 || localStorage.getItem(ENC_SALT_KEY) || newSalt();
+  localStorage.setItem(ENC_SALT_KEY, ENC_SALT);
+  ENC_KEY = await deriveEncKey(pw, ENC_SALT);
+  try{ sessionStorage.setItem(ENC_SESSION, JSON.stringify({salt:ENC_SALT, raw:b64(await crypto.subtle.exportKey('raw', ENC_KEY))})); }catch(e){}
+}
+async function restoreEncFromSession(){
+  try{
+    const s = JSON.parse(sessionStorage.getItem(ENC_SESSION)); if(!s) return false;
+    ENC_SALT = s.salt; ENC_KEY = await crypto.subtle.importKey('raw', unb64(s.raw), {name:'AES-GCM'}, true, ['encrypt','decrypt']);
+    return true;
+  }catch(e){ return false; }
+}
+async function encryptState(obj){
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, ENC_KEY, new TextEncoder().encode(JSON.stringify(obj)));
+  return {enc:'AES-GCM', iter:PBKDF2_ITER, salt:ENC_SALT, iv:b64(iv), ct:b64(ct)};
+}
+async function decryptEnvelope(env, key){
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(env.iv)}, key, unb64(env.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const cloudOn = ()=> !!(window.LHSync && LHSync.configured());
+async function cloudEnvelope(){
+  if(!cloudOn() || localStorage.getItem(RESET_KEY)) return null;
+  try{ const r = await LHSync.call({action:'get', app:'payroll'}); return (r.data && r.data.ct) ? r.data : null; }
+  catch(e){ return null; }
+}
+
+/* --- ซิงก์ --- */
+function startCloud(){
+  if(!window.LHSync || payrollSync) return;
+  payrollSync = LHSync.attach({ app:'payroll', label:'เงินเดือนพนักงาน',
+    read: ()=>state,
+    write: d=>{ localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); state = loadState(); render(); },
+    isEmpty: ()=> !state.employees.length && !state.records.length,
+    encode: obj=>encryptState(obj),
+    decode: async env=>{
+      try{ return await decryptEnvelope(env, ENC_KEY); }
+      catch(e){
+        if(!document.body.classList.contains('locked')) setTimeout(()=>{ lockNow(); toast('รหัสผ่านถูกเปลี่ยนจากเครื่องอื่น กรุณาใส่รหัสใหม่'); }, 0);
+        throw new Error('ถอดรหัสข้อมูลไม่ได้ — รหัสผ่านถูกเปลี่ยนจากเครื่องอื่น');
+      }
+    }
+  });
+  if(resetPending()) payrollSync.start({forcePush:true}).then(clearResetIfDone);
+  else payrollSync.start();
+}
+// เริ่มใหม่หลังลืมรหัส: ส่งข้อมูลเครื่องนี้ (เข้ารหัสด้วยรหัสใหม่) ขึ้นไปแทนของเดิม
+const resetPending = ()=> !!localStorage.getItem(RESET_KEY) && cloudOn();
+function clearResetIfDone(){ if(Number(localStorage.getItem('lh-sync-ver-payroll'))>0) localStorage.removeItem(RESET_KEY); }
+
+/* --- ล็อก --- */
 function unlock(){
   try{ sessionStorage.setItem(UNLOCK_KEY,'1'); }catch(e){}
   document.body.classList.remove('locked');
   document.getElementById('lockBox').innerHTML='';
-  if(!appStarted){ appStarted = true; render(); abInit(); }
+  if(!appStarted){ appStarted = true; render(); abInit(); startCloud(); }
+  else if(payrollSync){
+    if(resetPending()) payrollSync.push(true).then(clearResetIfDone);
+    else payrollSync.sync();
+  }
   resetIdle();
 }
 function lockNow(){
-  try{ sessionStorage.removeItem(UNLOCK_KEY); }catch(e){}
+  try{ sessionStorage.removeItem(UNLOCK_KEY); sessionStorage.removeItem(ENC_SESSION); }catch(e){}
   closeModal();
   document.body.classList.add('locked');
   showLock();
@@ -1876,12 +1951,55 @@ function resetIdle(){
 }
 ['click','keydown','touchstart','mousemove'].forEach(ev=>document.addEventListener(ev, resetIdle, {passive:true}));
 
-function showLock(){
+function bindPasswordForm(box, check){
+  let fails = 0;
+  const go = async ()=>{
+    const btn = box.querySelector('#pwGo'), inp = box.querySelector('#pw'), err = box.querySelector('#pwErr');
+    btn.disabled = true; err.textContent = 'กำลังตรวจสอบ…';
+    const ok = await check(inp.value);
+    if(ok) return;
+    btn.disabled = false; fails++;
+    err.textContent = 'รหัสผ่านไม่ถูกต้อง';
+    inp.value=''; inp.focus();
+    if(fails>=5){ btn.disabled = true; err.textContent='ใส่ผิดหลายครั้ง รอ 30 วินาที'; setTimeout(()=>{ btn.disabled=false; fails=0; err.textContent=''; }, 30000); }
+  };
+  box.querySelector('#pwGo').onclick = go;
+  box.querySelector('#pw').addEventListener('keydown', e=>{ if(e.key==='Enter') go(); });
+  box.querySelector('#pwForgot').onclick = ()=>showForgot(box);
+  box.querySelector('#pw').focus();
+}
+
+async function showLock(){
   const box = document.getElementById('lockBox');
+  box.innerHTML = '<h2>🔒 โปรแกรมเงินเดือน</h2><p>กำลังตรวจสอบ…</p>';
+  const env = await cloudEnvelope();
+  if(!document.body.classList.contains('locked')) return;
+
+  // มีข้อมูลบนคลาวด์ → ใช้รหัสของร้าน (รหัสที่ถอดรหัสข้อมูลบนคลาวด์ได้)
+  if(env){
+    box.innerHTML = `<h2>🔒 โปรแกรมเงินเดือน</h2>
+      <p>ใส่รหัสผ่านของร้าน (รหัสเดียวกันทุกเครื่อง)</p>
+      <input type="password" id="pw" placeholder="รหัสผ่าน" autocomplete="current-password">
+      <div class="err" id="pwErr"></div>
+      <button class="btn" id="pwGo">เข้าใช้งาน</button>
+      <p style="margin:12px 0 0;font-size:12px">ถ้าเคยตั้งรหัสแยกไว้ในเครื่องนี้ ให้ใช้รหัสของเครื่องที่ส่งข้อมูลขึ้นข้อมูลกลางเป็นเครื่องแรก</p>
+      <button class="link" id="pwForgot">ลืมรหัสผ่าน?</button>`;
+    bindPasswordForm(box, async pw=>{
+      try{
+        const key = await deriveEncKey(pw, env.salt);
+        await decryptEnvelope(env, key);
+      }catch(e){ return false; }
+      localStorage.setItem(LOCK_KEY, JSON.stringify(await hashPw(pw)));
+      await useEncPassword(pw, env.salt);
+      unlock(); return true;
+    });
+    return;
+  }
+
   const lock = getLock();
   if(!lock){
     box.innerHTML = `<h2>ตั้งรหัสผ่าน</h2>
-      <p>เครื่องนี้ยังไม่เคยตั้งรหัสสำหรับโปรแกรมเงินเดือน ตั้งรหัสใหม่ (อย่างน้อย 4 ตัว) แล้วจำไว้ให้ดี ทุกครั้งที่เปิดโปรแกรมในเครื่องนี้จะต้องใส่รหัสนี้</p>
+      <p>ตั้งรหัสผ่านสำหรับโปรแกรมเงินเดือน (อย่างน้อย 4 ตัว) แล้วจำไว้ให้ดี${cloudOn()?' — รหัสนี้จะใช้กับ<b>ทุกเครื่อง</b>ที่เชื่อมต่อข้อมูลกลาง และใช้เข้ารหัสข้อมูลเงินเดือนบนคลาวด์':''}</p>
       <input type="password" id="pw1" placeholder="รหัสผ่านใหม่" autocomplete="new-password">
       <input type="password" id="pw2" placeholder="พิมพ์รหัสอีกครั้ง" autocomplete="new-password">
       <div class="err" id="pwErr"></div>
@@ -1891,6 +2009,8 @@ function showLock(){
       if(a.length<4) return box.querySelector('#pwErr').textContent='รหัสต้องมีอย่างน้อย 4 ตัว';
       if(a!==b) return box.querySelector('#pwErr').textContent='รหัสสองช่องไม่ตรงกัน';
       localStorage.setItem(LOCK_KEY, JSON.stringify(await hashPw(a)));
+      localStorage.removeItem(ENC_SALT_KEY);
+      await useEncPassword(a);
       unlock(); toast('ตั้งรหัสผ่านแล้ว');
     };
     box.querySelector('#pwGo').onclick = go;
@@ -1898,47 +2018,45 @@ function showLock(){
     box.querySelector('#pw1').focus();
     return;
   }
+
   box.innerHTML = `<h2>🔒 โปรแกรมเงินเดือน</h2>
     <p>ใส่รหัสผ่านเพื่อเข้าใช้งาน</p>
     <input type="password" id="pw" placeholder="รหัสผ่าน" autocomplete="current-password">
     <div class="err" id="pwErr"></div>
     <button class="btn" id="pwGo">เข้าใช้งาน</button>
     <button class="link" id="pwForgot">ลืมรหัสผ่าน?</button>`;
-  let fails = 0;
-  const go = async ()=>{
-    const btn = box.querySelector('#pwGo'); btn.disabled = true;
-    const h = await hashPw(box.querySelector('#pw').value, lock.salt);
-    btn.disabled = false;
-    if(h.hash===lock.hash){ unlock(); return; }
-    fails++;
-    box.querySelector('#pwErr').textContent = 'รหัสผ่านไม่ถูกต้อง';
-    box.querySelector('#pw').value=''; box.querySelector('#pw').focus();
-    if(fails>=5){ btn.disabled = true; box.querySelector('#pwErr').textContent='ใส่ผิดหลายครั้ง รอ 30 วินาที'; setTimeout(()=>{ btn.disabled=false; fails=0; box.querySelector('#pwErr').textContent=''; }, 30000); }
+  bindPasswordForm(box, async pw=>{
+    const h = await hashPw(pw, lock.salt);
+    if(h.hash!==lock.hash) return false;
+    await useEncPassword(pw);
+    unlock(); return true;
+  });
+}
+
+function showForgot(box){
+  box.innerHTML = `<h2>ลืมรหัสผ่าน</h2>
+    <p>ไม่มีวิธีกู้รหัสคืน ทางเดียวคือ <b>ล้างรหัสพร้อมข้อมูลเงินเดือนในเครื่องนี้</b> แล้วตั้งรหัสใหม่ จากนั้นกู้ข้อมูลจากโฟลเดอร์สำรองอัตโนมัติ หรือไฟล์สำรอง (.json) ที่เคยส่งออกไว้</p>
+    ${cloudOn()?'<p style="color:var(--danger)"><b>ข้อมูลเงินเดือนบนข้อมูลกลางจะถูกแทนที่ด้วย</b> เพราะถอดรหัสด้วยรหัสเดิมไม่ได้แล้ว ทุกเครื่องจะต้องใช้รหัสใหม่</p>':''}
+    <p>ถ้าต้องการล้าง พิมพ์คำว่า <b>ล้างข้อมูล</b> ในช่องด้านล่าง</p>
+    <input id="rsTxt" placeholder="ล้างข้อมูล">
+    <div class="err" id="pwErr"></div>
+    <button class="btn" id="rsGo" style="background:var(--danger)">ล้างรหัสและข้อมูลในเครื่องนี้</button>
+    <button class="link" id="rsBack">กลับไปใส่รหัส</button>`;
+  box.querySelector('#rsBack').onclick = showLock;
+  box.querySelector('#rsGo').onclick = ()=>{
+    if(box.querySelector('#rsTxt').value.trim()!=='ล้างข้อมูล') return box.querySelector('#pwErr').textContent='พิมพ์คำว่า "ล้างข้อมูล" ให้ตรง';
+    [LOCK_KEY, STORAGE_KEY, ENC_SALT_KEY, 'lh-sync-dirty-payroll'].forEach(k=>localStorage.removeItem(k));
+    localStorage.setItem('lh-sync-ver-payroll','0');
+    if(cloudOn()) localStorage.setItem(RESET_KEY,'1');
+    ENC_KEY = null; state = defaultState(); showLock();
   };
-  box.querySelector('#pwGo').onclick = go;
-  box.querySelector('#pw').addEventListener('keydown', e=>{ if(e.key==='Enter') go(); });
-  box.querySelector('#pwForgot').onclick = ()=>{
-    box.innerHTML = `<h2>ลืมรหัสผ่าน</h2>
-      <p>ไม่มีวิธีกู้รหัสคืน ทางเดียวคือ <b>ล้างรหัสพร้อมข้อมูลเงินเดือนทั้งหมดในเครื่องนี้</b> แล้วตั้งรหัสใหม่ จากนั้นนำเข้าไฟล์สำรอง (.json) ที่เคยส่งออกไว้</p>
-      <p>ถ้าต้องการล้าง พิมพ์คำว่า <b>ล้างข้อมูล</b> ในช่องด้านล่าง</p>
-      <input id="rsTxt" placeholder="ล้างข้อมูล">
-      <div class="err" id="pwErr"></div>
-      <button class="btn" id="rsGo" style="background:var(--danger)">ล้างรหัสและข้อมูลในเครื่องนี้</button>
-      <button class="link" id="rsBack">กลับไปใส่รหัส</button>`;
-    box.querySelector('#rsBack').onclick = showLock;
-    box.querySelector('#rsGo').onclick = ()=>{
-      if(box.querySelector('#rsTxt').value.trim()!=='ล้างข้อมูล') return box.querySelector('#pwErr').textContent='พิมพ์คำว่า "ล้างข้อมูล" ให้ตรง';
-      localStorage.removeItem(LOCK_KEY); localStorage.removeItem(STORAGE_KEY);
-      state = defaultState(); showLock();
-    };
-  };
-  box.querySelector('#pw').focus();
 }
 
 function changePassword(){
   const root = document.getElementById('modalRoot');
   root.innerHTML = `<div class="modal-bg"><div class="modal" style="max-width:380px">
     <span class="close-x">&times;</span><h3>เปลี่ยนรหัสผ่าน</h3>
+    ${cloudOn()?'<p class="hint" style="margin-top:0">รหัสใหม่จะใช้กับทุกเครื่องที่เชื่อมต่อข้อมูลกลาง เครื่องอื่นจะถูกขอให้ใส่รหัสใหม่ครั้งถัดไป</p>':''}
     <label>รหัสเดิม</label><input type="password" id="cp0" autocomplete="current-password">
     <label style="margin-top:8px">รหัสใหม่ (อย่างน้อย 4 ตัว)</label><input type="password" id="cp1" autocomplete="new-password">
     <label style="margin-top:8px">พิมพ์รหัสใหม่อีกครั้ง</label><input type="password" id="cp2" autocomplete="new-password">
@@ -1955,15 +2073,19 @@ function changePassword(){
     if(a.length<4) return err.textContent='รหัสใหม่ต้องมีอย่างน้อย 4 ตัว';
     if(a!==b) return err.textContent='รหัสใหม่สองช่องไม่ตรงกัน';
     localStorage.setItem(LOCK_KEY, JSON.stringify(await hashPw(a)));
+    await useEncPassword(a, newSalt());
+    if(payrollSync) payrollSync.changed();   // ส่งข้อมูลที่เข้ารหัสด้วยรหัสใหม่ขึ้นไป
     closeModal(); toast('เปลี่ยนรหัสผ่านแล้ว');
   };
 }
 document.getElementById('lockBtn').onclick = lockNow;
 document.getElementById('chgPwBtn').onclick = changePassword;
 
-let wasUnlocked = false;
-try{ wasUnlocked = sessionStorage.getItem(UNLOCK_KEY)==='1' && !!getLock(); }catch(e){}
-if(wasUnlocked) unlock(); else showLock();
+(async ()=>{
+  let was = false;
+  try{ was = sessionStorage.getItem(UNLOCK_KEY)==='1' && !!getLock(); }catch(e){}
+  if(was && await restoreEncFromSession()) unlock(); else showLock();
+})();
 </script>
 </body>
 </html>

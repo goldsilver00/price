@@ -111,6 +111,7 @@
   .toast.show{opacity:1}
   @media (hover:hover){ .item:hover{background:var(--card-hover)} a.open:hover, .primary:hover, .fab:hover{filter:brightness(1.07)} }
 </style>
+<script src="../sync/lh-sync.js"></script>
 </head>
 <body data-theme="b">
 <header>
@@ -127,8 +128,8 @@
 
   <div class="tools">
     <button class="ghost" id="exportBtn">คัดลอกรายการทั้งหมดไปอัปเดต GitHub</button>
-    <div class="hint">ลิงก์ที่เพิ่มด้วยปุ่ม "+ เพิ่มลิงก์" (กรอบเส้นประ) จะเก็บไว้ในเครื่องนี้เท่านั้น<br>
-    ถ้าอยากให้ทุกเครื่องเห็น ให้กดปุ่มด้านบน แล้ววางแทนรายการ SECTIONS ในไฟล์ index.html บน GitHub</div>
+    <div class="hint" id="customHint">ลิงก์ที่เพิ่มด้วยปุ่ม "+ เพิ่มลิงก์" (กรอบเส้นประ) จะเก็บไว้ในเครื่องนี้เท่านั้น<br>
+    ถ้าอยากให้ทุกเครื่องเห็น ให้เชื่อมต่อข้อมูลกลาง (ปุ่ม ☁ มุมซ้ายล่าง)</div>
   </div>
 </main>
 
@@ -204,7 +205,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
   function loadCustom(){ try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return []; } }
-  function saveCustom(arr){ try { localStorage.setItem(KEY, JSON.stringify(arr)); return true; } catch(e){ return false; } }
+  function saveCustom(arr){ try { localStorage.setItem(KEY, JSON.stringify(arr)); if(window.menuSync) menuSync.changed(); return true; } catch(e){ return false; } }
   let custom = loadCustom();
   // ลิงก์ที่เคยเพิ่มเองในเครื่อง แต่ตอนนี้มีอยู่ในรายการหลักแล้ว → ลบออกจากเครื่องอัตโนมัติ (กันรายการซ้ำ/เส้นประค้าง)
   (function pruneCustom(){
@@ -340,6 +341,14 @@
   });
 
   render();
+  if (window.LHSync){
+    if (LHSync.configured()) $("customHint").innerHTML = 'ลิงก์ที่เพิ่มด้วยปุ่ม "+ เพิ่มลิงก์" (กรอบเส้นประ) จะเห็นทุกเครื่องที่เชื่อมต่อข้อมูลกลาง';
+    window.menuSync = LHSync.attach({ app:"menu", label:"ลิงก์ที่เพิ่มในเมนู",
+      read: () => custom,
+      write: d => { custom = Array.isArray(d) ? d : []; try { localStorage.setItem(KEY, JSON.stringify(custom)); } catch(e){} render(); },
+      isEmpty: () => !custom.length });
+    menuSync.start();
+  }
 </script>
 </body>
 </html>

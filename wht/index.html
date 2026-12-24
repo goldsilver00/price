@@ -85,6 +85,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
   #printArea .sheet:last-child{page-break-after:auto;break-after:auto}
 }
 </style>
+<script src="../sync/lh-sync.js"></script>
 </head>
 <body>
 <header>
@@ -265,7 +266,7 @@ function mergeSeed(){
   if(!done.has('gf-rate3')){done.add('gf-rate3');ch++;const g=DB.payees.find(p=>p.taxId==='0105550053631');if(g&&(g.defRate===''||g.defRate==null))g.defRate=3}
   if(ch){DB.seedDone=[...done];save()}
 }
-function save(silent){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}if(window.queueBackup)queueBackup()}
+function save(silent){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('บันทึกไม่สำเร็จ: '+e.message)}if(window.queueBackup)queueBackup();if(window.whtSync&&!silent)whtSync.changed()}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isFinite(n)?n:0};
@@ -715,7 +716,7 @@ $('#abPick').onclick=async()=>{try{const h=await window.showDirectoryPicker({id:
 $('#abNow').onclick=()=>doBackup(true);
 $('#abOff').onclick=async()=>{if(await ask('ยกเลิกการสำรองอัตโนมัติ? (ไฟล์สำรองที่มีอยู่แล้วยังอยู่ในโฟลเดอร์)')){abDir=null;abLast=null;abState='off';await kvSet('dir',null);abRender()}};
 $('#abRestore').onclick=async()=>{try{if(!await permOK(abDir,true))return;const sub=await abDir.getDirectoryHandle('สำรองข้อมูล 50ทวิ');const t=await (await (await sub.getFileHandle('สำรองล่าสุด.json')).getFile()).text();const d=JSON.parse(t);
-  if(await ask(`กู้คืนจาก "สำรองล่าสุด.json" (${d.docs.length} ฉบับ, ผู้ถูกหัก ${d.payees.length} ราย)? ข้อมูลในเบราว์เซอร์ตอนนี้จะถูกแทนที่`)){DB=d;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}boot(true);toast('กู้คืนข้อมูลแล้ว')}}
+  if(await ask(`กู้คืนจาก "สำรองล่าสุด.json" (${d.docs.length} ฉบับ, ผู้ถูกหัก ${d.payees.length} ราย)? ข้อมูลในเบราว์เซอร์ตอนนี้จะถูกแทนที่`)){DB=d;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}boot(true);if(window.whtSync)whtSync.changed();toast('กู้คืนข้อมูลแล้ว')}}
   catch(e){toast('ไม่พบไฟล์สำรองในโฟลเดอร์นี้')}};
 async function abInit(){
   if(!FS_OK){abState='na';abRender();window.freshStart=false;return}
@@ -724,12 +725,20 @@ async function abInit(){
   if(abState!=='on')window.freshStart=false;
   // ถ้าข้อมูลในเบราว์เซอร์หาย แต่มีไฟล์สำรอง → เสนอกู้คืน
   if(abState==='on'&&window.freshStart){try{const sub=await h.getDirectoryHandle('สำรองข้อมูล 50ทวิ');const d=JSON.parse(await (await (await sub.getFileHandle('สำรองล่าสุด.json')).getFile()).text());
-    if(d.docs?.length&&await ask(`ไม่พบข้อมูลในเบราว์เซอร์ แต่พบไฟล์สำรอง (${d.docs.length} ฉบับ) ต้องการกู้คืนหรือไม่?`)){DB=d;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}boot(true);toast('กู้คืนข้อมูลแล้ว')}}catch(e){}window.freshStart=false}
+    if(d.docs?.length&&await ask(`ไม่พบข้อมูลในเบราว์เซอร์ แต่พบไฟล์สำรอง (${d.docs.length} ฉบับ) ต้องการกู้คืนหรือไม่?`)){DB=d;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}boot(true);if(window.whtSync)whtSync.changed();toast('กู้คืนข้อมูลแล้ว')}}catch(e){}window.freshStart=false}
   else if(abState==='on')doBackup(false);
 }
 function boot(restored){if(!restored)load();mergeSeed();renderParty('payers');renderParty('payees');$('#lMonth').innerHTML='';initLogFilters();$('#lMonth').value=String(new Date().getMonth()+1).padStart(2,'0');renderLog();loadForm(blankDoc());bkInfo()}
 boot();
 abInit();
+/* ---------- ข้อมูลกลาง (ซิงก์ทุกเครื่อง) ---------- */
+if(window.LHSync){
+  window.whtSync=LHSync.attach({app:'wht',label:'หนังสือรับรอง 50 ทวิ',
+    read:()=>DB,
+    write:d=>{DB=d;try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}window.freshStart=false;boot(true)},
+    isEmpty:()=>!DB.docs.length&&DB.payees.length<=1});
+  whtSync.start();
+}
 }
 </script>
 </body>
