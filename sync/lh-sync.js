@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   // ← URL ของ Apps Script (Web app /exec) ถ้าใส่ไว้ตรงนี้ แต่ละเครื่องจะกรอกแค่รหัสเชื่อมต่อ
-  const DEFAULT_URL = '';
+  const DEFAULT_URL = 'https://script.google.com/macros/s/AKfycbze3a_D5y_zsHzYv50vQA6RRuTZyFNvW-Cw6Ii_7c35Ku5xsAlrzQJUGg5A6_swcxTW8g/exec';
   const CFG_KEY = 'lh-sync-cfg';
   const POLL_MS = 60000, PUSH_DELAY = 1500;
 
