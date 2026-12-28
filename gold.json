@@ -1,11 +1,11 @@
 {
- "barBuy": 58300.0,
- "barSell": 58500.0,
- "seq": 1,
- "date": "27/12/2569",
- "time": "09:05",
+ "barBuy": 57900.0,
+ "barSell": 58100.0,
+ "seq": 17,
+ "date": "28/12/2569",
+ "time": "14:40",
  "source": "goldtraders.or.th",
- "ornBuy": 57138.04,
- "ornSell": 59300.0,
+ "ornBuy": 56743.88,
+ "ornSell": 58900.0,
  "change": null
 }
