@@ -1,26 +1,26 @@
 {
- "asOf": "31 ธ.ค. 2569",
+ "asOf": "1 ม.ค. 2570",
  "metals": [
   {
    "key": "platinum",
    "th": "แพลตินัม",
    "en": "Platinum",
    "sym": "Pt",
-   "pricePerGram": 1247
+   "pricePerGram": 1269
   },
   {
    "key": "palladium",
    "th": "แพลเลเดียม",
    "en": "Palladium",
    "sym": "Pd",
-   "pricePerGram": 796
+   "pricePerGram": 821
   },
   {
    "key": "rhodium",
    "th": "โรเดียม",
    "en": "Rhodium",
    "sym": "Rh",
-   "pricePerGram": 5557
+   "pricePerGram": 6112
   }
  ]
 }
