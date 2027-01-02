@@ -1,4 +1,4 @@
-1 ม.ค. 2570  fx 34.07 (open.er-api.com Fri, 01 Jan 2027 00:02:31 +0000)
+2 ม.ค. 2570  fx 34.07 (open.er-api.com Sat, 02 Jan 2027 00:02:31 +0000)
 platinum: 1269 baht/g
 palladium: 821 baht/g
 rhodium: 6112 baht/g
